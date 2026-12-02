@@ -33,8 +33,8 @@ class University(models.Model):
     def matches_email(self, email):
         email_domain = (email or '').strip().lower().rsplit('@', 1)[-1]
         return (
-            email_domain == self.email_domain
-            or email_domain.endswith('.' + self.email_domain)
+                email_domain == self.email_domain
+                or email_domain.endswith('.' + self.email_domain)
         )
 
 
@@ -123,3 +123,36 @@ class User(AbstractUser):
                 'email': 'Use your university e-mail address '
                          f'(domain: {self.university.email_domain}).'
             })
+
+
+class StudentBlock(models.Model):
+    """A block stops messages and new orders between two students."""
+    blocker = models.ForeignKey(
+        User, on_delete=models.CASCADE, related_name='blocks_made',
+    )
+    blocked = models.ForeignKey(
+        User, on_delete=models.CASCADE, related_name='blocks_received',
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=['blocker', 'blocked'], name='uq_student_block',
+            ),
+            models.CheckConstraint(
+                condition=~Q(blocker=models.F('blocked')),
+                name='chk_student_block_not_self',
+            ),
+        ]
+
+    def __str__(self):
+        return f'{self.blocker} blocked {self.blocked}'
+
+    @classmethod
+    def exists_between(cls, user_a, user_b):
+        """True if either student has blocked the other."""
+        return cls.objects.filter(
+            Q(blocker=user_a, blocked=user_b)
+            | Q(blocker=user_b, blocked=user_a)
+        ).exists()

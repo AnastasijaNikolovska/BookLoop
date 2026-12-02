@@ -1,7 +1,7 @@
 from django.contrib import admin
 from django.contrib.auth.admin import UserAdmin as DjangoUserAdmin
 
-from .models import University, User
+from .models import StudentBlock, University, User
 
 
 @admin.register(University)
@@ -36,3 +36,7 @@ class UserAdmin(DjangoUserAdmin):
                        'usable_password', 'password1', 'password2'),
         }),
     )
+
+@admin.register(StudentBlock)
+class StudentBlockAdmin(admin.ModelAdmin):
+    list_display = ('blocker', 'blocked', 'created_at')
