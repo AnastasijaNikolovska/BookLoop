@@ -1,0 +1,64 @@
+from django import forms
+from django.contrib.auth.forms import UserCreationForm
+
+from .models import University, User
+
+
+class StudentRegistrationForm(UserCreationForm):
+    university = forms.ModelChoiceField(
+        queryset=University.objects.all(),
+        empty_label="Select your university",
+        required=True,
+    )
+
+    student_index = forms.CharField(
+        max_length=30,
+        required=True,
+        label="Student index",
+    )
+
+    class Meta:
+        model = User
+        fields = [
+            "first_name",
+            "last_name",
+            "email",
+            "university",
+            "student_index",
+        ]
+
+    def clean_email(self):
+        email = self.cleaned_data["email"].strip().lower()
+
+        if User.objects.filter(email__iexact=email).exists():
+            raise forms.ValidationError(
+                "An account with this email already exists."
+            )
+
+        return email
+
+    def clean(self):
+        cleaned_data = super().clean()
+
+        email = cleaned_data.get("email")
+        university = cleaned_data.get("university")
+
+        if email and university and not university.matches_email(email):
+            self.add_error(
+                "email",
+                "Please use your university email address."
+            )
+
+        return cleaned_data
+
+    def save(self, commit=True):
+        user = super().save(commit=False)
+        user.email = self.cleaned_data["email"]
+        user.university = self.cleaned_data["university"]
+        user.student_index = self.cleaned_data["student_index"]
+        user.is_active = False
+
+        if commit:
+            user.save()
+
+        return user

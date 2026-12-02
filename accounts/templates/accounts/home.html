@@ -1,0 +1,545 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>BookLoop | Your Campus Book Marketplace</title>
+
+    <link
+        href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
+        rel="stylesheet"
+    >
+
+    <style>
+        :root {
+            --primary: #3157a4;
+            --primary-dark: #233f7c;
+            --light-bg: #f5f7fb;
+            --dark-text: #202b3c;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            color: var(--dark-text);
+            background: white;
+        }
+
+        .navbar {
+            padding: 18px 0;
+        }
+
+        .navbar-brand {
+            font-size: 1.7rem;
+            font-weight: 800;
+            color: var(--primary);
+            letter-spacing: -1px;
+        }
+
+        .navbar-brand:hover {
+            color: var(--primary-dark);
+        }
+
+        .nav-link {
+            font-weight: 500;
+            color: #465268;
+        }
+
+        .nav-link:hover {
+            color: var(--primary);
+        }
+
+        .btn-primary {
+            background-color: var(--primary);
+            border-color: var(--primary);
+            padding: 11px 24px;
+            font-weight: 600;
+        }
+
+        .btn-primary:hover {
+            background-color: var(--primary-dark);
+            border-color: var(--primary-dark);
+        }
+
+        .hero {
+            background: linear-gradient(135deg, #edf2ff, #f8faff);
+            padding: 100px 0;
+        }
+
+        .hero h1 {
+            font-size: clamp(2.5rem, 5vw, 4rem);
+            font-weight: 800;
+            letter-spacing: -2px;
+            line-height: 1.15;
+        }
+
+        .hero h1 span {
+            color: var(--primary);
+        }
+
+        .hero p {
+            color: #667085;
+            font-size: 1.15rem;
+            line-height: 1.8;
+            max-width: 540px;
+        }
+
+        .hero-illustration {
+            background: white;
+            border-radius: 24px;
+            padding: 45px 25px;
+            text-align: center;
+            box-shadow: 0 15px 45px rgba(36, 57, 100, 0.09);
+        }
+
+        .book-icon {
+            font-size: 6rem;
+        }
+
+        .section-padding {
+            padding: 85px 0;
+        }
+
+        .section-title {
+            font-weight: 800;
+            letter-spacing: -1px;
+        }
+
+        .feature-card {
+            height: 100%;
+            padding: 30px;
+            border: 1px solid #e9edf5;
+            border-radius: 16px;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .feature-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 12px 30px rgba(36, 57, 100, 0.08);
+        }
+
+        .feature-icon {
+            font-size: 2.2rem;
+            margin-bottom: 18px;
+        }
+
+        .how-section {
+            background: var(--light-bg);
+        }
+
+        .step-number {
+            display: inline-flex;
+            width: 45px;
+            height: 45px;
+            align-items: center;
+            justify-content: center;
+            border-radius: 50%;
+            background: #e6edff;
+            color: var(--primary);
+            font-weight: 800;
+            font-size: 1.2rem;
+            margin-bottom: 18px;
+        }
+
+        .cta-section {
+            background: var(--primary);
+            color: white;
+            padding: 70px 20px;
+            text-align: center;
+        }
+
+        .cta-section p {
+            color: #e0e8ff;
+        }
+
+        footer {
+            background: #172238;
+            color: #cbd3e1;
+            padding: 30px 0;
+        }
+
+        footer a {
+            color: white;
+            text-decoration: none;
+        }
+
+        footer a:hover {
+            text-decoration: underline;
+        }
+
+        @media (max-width: 767px) {
+            .hero {
+                padding: 65px 0;
+                text-align: center;
+            }
+
+            .hero p {
+                margin-left: auto;
+                margin-right: auto;
+            }
+
+            .hero-illustration {
+                margin-top: 35px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<!-- Navigation -->
+<nav class="navbar navbar-expand-lg bg-white border-bottom">
+    <div class="container">
+
+        <a class="navbar-brand" href="{% url 'home' %}">
+            BookLoop
+        </a>
+
+        <button
+            class="navbar-toggler"
+            type="button"
+            data-bs-toggle="collapse"
+            data-bs-target="#mainNavbar"
+            aria-controls="mainNavbar"
+            aria-expanded="false"
+            aria-label="Toggle navigation"
+        >
+            <span class="navbar-toggler-icon"></span>
+        </button>
+
+        <div class="collapse navbar-collapse" id="mainNavbar">
+
+            <ul class="navbar-nav ms-auto align-items-lg-center gap-lg-3">
+
+                <li class="nav-item">
+                    <a class="nav-link" href="#features">Features</a>
+                </li>
+
+                <li class="nav-item">
+                    <a class="nav-link" href="#how-it-works">How It Works</a>
+                </li>
+
+                {% if user.is_authenticated %}
+
+                    <li class="nav-item">
+                        <span class="nav-link">
+                            Hello, {{ user.first_name }}
+                        </span>
+                    </li>
+
+                    <li class="nav-item">
+                        <a class="nav-link" href="{% url 'accounts:profile' %}">
+                            My Profile
+                        </a>
+                    </li>
+
+                    <li class="nav-item">
+                        <form method="POST" action="{% url 'accounts:logout' %}">
+                            {% csrf_token %}
+                            <button type="submit" class="btn btn-outline-primary">
+                                Log Out
+                            </button>
+                        </form>
+                    </li>
+
+                {% else %}
+
+                    <li class="nav-item">
+                        <a class="nav-link" href="{% url 'accounts:login' %}">
+                            Log In
+                        </a>
+                    </li>
+
+                    <li class="nav-item">
+                        <a class="btn btn-primary" href="{% url 'accounts:register' %}">
+                            Join BookLoop
+                        </a>
+                    </li>
+
+                {% endif %}
+
+            </ul>
+
+        </div>
+    </div>
+</nav>
+
+
+<!-- Hero Section -->
+<section class="hero">
+    <div class="container">
+
+        <div class="row align-items-center">
+
+            <div class="col-lg-7">
+
+                <h1>
+                    Your campus books.
+                    <br>
+                    <span>A new chapter.</span>
+                </h1>
+
+                <p class="mt-4">
+                    BookLoop connects university students who want to buy
+                    and sell academic books. Give your old textbooks a new
+                    home and find the books you need for your next semester.
+                </p>
+
+                <div class="d-flex flex-wrap gap-3 mt-4 justify-content-center justify-content-lg-start">
+
+                    {% if user.is_authenticated %}
+
+                        <a href="#features" class="btn btn-primary btn-lg">
+                            Explore BookLoop
+                        </a>
+
+                    {% else %}
+
+                        <a href="{% url 'accounts:register' %}"
+                           class="btn btn-primary btn-lg">
+                            Get Started
+                        </a>
+
+                        <a href="{% url 'accounts:login' %}"
+                           class="btn btn-outline-primary btn-lg">
+                            Log In
+                        </a>
+
+                    {% endif %}
+
+                </div>
+
+            </div>
+
+            <div class="col-lg-5">
+
+                <div class="hero-illustration">
+
+                    <div class="book-icon">📚</div>
+
+                    <h3 class="fw-bold mt-3">Read. Share. Repeat.</h3>
+
+                    <p class="text-muted mb-0">
+                        One student's finished textbook
+                        can become another student's next resource.
+                    </p>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+</section>
+
+
+<!-- Features Section -->
+<section class="section-padding" id="features">
+
+    <div class="container">
+
+        <div class="text-center mb-5">
+
+            <h2 class="section-title">Why BookLoop?</h2>
+
+            <p class="text-muted mt-3">
+                Making academic books more accessible to university students.
+            </p>
+
+        </div>
+
+        <div class="row g-4">
+
+            <div class="col-md-4">
+
+                <div class="feature-card">
+
+                    <div class="feature-icon">📖</div>
+
+                    <h4 class="fw-bold">Buy Academic Books</h4>
+
+                    <p class="text-muted mb-0">
+                        Find used textbooks and study materials
+                        offered by other university students.
+                    </p>
+
+                </div>
+
+            </div>
+
+            <div class="col-md-4">
+
+                <div class="feature-card">
+
+                    <div class="feature-icon">💰</div>
+
+                    <h4 class="fw-bold">Sell Your Books</h4>
+
+                    <p class="text-muted mb-0">
+                        List books you no longer need and
+                        connect with students looking for them.
+                    </p>
+
+                </div>
+
+            </div>
+
+            <div class="col-md-4">
+
+                <div class="feature-card">
+
+                    <div class="feature-icon">🎓</div>
+
+                    <h4 class="fw-bold">Student Community</h4>
+
+                    <p class="text-muted mb-0">
+                        Connect with university students
+                        through a marketplace designed around academic needs.
+                    </p>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</section>
+
+
+<!-- How It Works -->
+<section class="section-padding how-section" id="how-it-works">
+
+    <div class="container">
+
+        <div class="text-center mb-5">
+
+            <h2 class="section-title">How BookLoop Works</h2>
+
+            <p class="text-muted mt-3">
+                Getting started is simple.
+            </p>
+
+        </div>
+
+        <div class="row g-4 text-center">
+
+            <div class="col-md-4">
+
+                <div class="step-number">1</div>
+
+                <h5 class="fw-bold">Create an Account</h5>
+
+                <p class="text-muted">
+                    Register using your university email
+                    and verify your account.
+                </p>
+
+            </div>
+
+            <div class="col-md-4">
+
+                <div class="step-number">2</div>
+
+                <h5 class="fw-bold">Find or List Books</h5>
+
+                <p class="text-muted">
+                    Discover academic books or list
+                    textbooks you want to sell.
+                </p>
+
+            </div>
+
+            <div class="col-md-4">
+
+                <div class="step-number">3</div>
+
+                <h5 class="fw-bold">Connect with Students</h5>
+
+                <p class="text-muted">
+                    Communicate with other students
+                    and arrange your book exchange.
+                </p>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</section>
+
+
+<!-- Call to Action -->
+<section class="cta-section">
+
+    <div class="container">
+
+        <h2 class="fw-bold">Give Your Books Another Chapter.</h2>
+
+        <p class="mt-3">
+            Join BookLoop and make academic resources easier to access.
+        </p>
+
+        {% if not user.is_authenticated %}
+
+            <a href="{% url 'accounts:register' %}"
+               class="btn btn-light btn-lg mt-3 fw-semibold">
+                Create Your Account
+            </a>
+
+        {% else %}
+
+            <a href="#features" class="btn btn-light btn-lg mt-3 fw-semibold">
+                Explore BookLoop
+            </a>
+
+        {% endif %}
+
+    </div>
+
+</section>
+
+
+<!-- Footer -->
+<footer>
+
+    <div class="container">
+
+        <div class="row align-items-center">
+
+            <div class="col-md-6 text-center text-md-start">
+
+                <h4 class="text-white fw-bold">BookLoop</h4>
+
+                <p class="mb-0 small">
+                    Connecting students through academic books.
+                </p>
+
+            </div>
+
+            <div class="col-md-6 text-center text-md-end mt-3 mt-md-0">
+
+                <a href="{% url 'accounts:register' %}">Register</a>
+                <span class="mx-2">|</span>
+                <a href="{% url 'accounts:login' %}">Log In</a>
+
+                <p class="small mt-2 mb-0">
+                    © 2026 BookLoop. All rights reserved.
+                </p>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</footer>
+
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+
+</body>
+</html>

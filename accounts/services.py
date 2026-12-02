@@ -48,7 +48,8 @@ def verify_email(raw_token):
     user = token.user
     if user.email_verified_at is None:
         user.email_verified_at = now
-        user.save(update_fields=['email_verified_at'])
+        user.is_active = True
+        user.save(update_fields=['email_verified_at', 'is_active'])
     return user
 
 
