@@ -5,7 +5,8 @@ from django.utils import timezone
 from accounts.models import StudentBlock, User
 from catalog.models import Listing
 
-from .models import Order, OrderItem
+from django.db.models import Avg, Count
+from .models import Order, OrderItem, Review
 
 
 def _lock_order(order_id):
@@ -175,3 +176,29 @@ def expire_pending_orders():
                         'Expired: the seller did not confirm in time.')
                 count += 1
     return count
+
+@transaction.atomic
+def create_review(order_id, actor, rating, comment=''):
+    """The buyer reviews the seller of a completed order (once)."""
+    order = _lock_order(order_id)
+    if actor.pk != order.buyer_id:
+        raise ValidationError('Only the buyer can review this order.')
+    if order.status != Order.Status.COMPLETED:
+        raise ValidationError('Only completed purchases can be reviewed.')
+    if Review.objects.filter(order=order).exists():
+        raise ValidationError('This order has already been reviewed.')
+
+    review = Review(order=order, rating=rating, comment=comment)
+    review.full_clean()
+    review.save()
+    return review
+
+
+def get_seller_rating(seller):
+    """Returns {'review_count': int, 'average_rating': float or None}."""
+    data = Review.objects.filter(order__seller=seller).aggregate(
+        review_count=Count('pk'), average_rating=Avg('rating'),
+    )
+    if data['average_rating'] is not None:
+        data['average_rating'] = round(data['average_rating'], 2)
+    return data

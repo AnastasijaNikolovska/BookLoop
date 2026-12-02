@@ -4,6 +4,8 @@ from django.conf import settings
 from django.db import models
 from django.db.models import F, Q, Sum
 from django.utils import timezone
+from django.core.exceptions import ValidationError
+from django.core.validators import MaxValueValidator, MinValueValidator
 
 
 def default_order_expiry():
@@ -142,3 +144,44 @@ class OrderItem(models.Model):
 
     def __str__(self):
         return f'{self.listing} in order #{self.order_id}'
+
+class Review(models.Model):
+    """
+    One review per completed order. The reviewer is always the buyer and
+    the reviewed student is always the seller of that order, so neither is
+    stored again here. This prevents inconsistent reviews and rating
+    inflation by multi-item orders.
+    """
+    order = models.OneToOneField(
+        Order, on_delete=models.PROTECT, related_name='review',
+    )
+    rating = models.PositiveSmallIntegerField(
+        validators=[MinValueValidator(1), MaxValueValidator(5)],
+    )
+    comment = models.TextField(blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-created_at']
+        constraints = [
+            models.CheckConstraint(
+                condition=Q(rating__gte=1, rating__lte=5),
+                name='chk_review_rating_range',
+            ),
+        ]
+
+    def __str__(self):
+        return f'{self.rating}/5 for order #{self.order_id}'
+
+    @property
+    def reviewer(self):
+        return self.order.buyer
+
+    @property
+    def seller(self):
+        return self.order.seller
+
+    def clean(self):
+        super().clean()
+        if self.order_id and self.order.status != Order.Status.COMPLETED:
+            raise ValidationError('Only completed purchases can be reviewed.')

@@ -1,7 +1,7 @@
 from django.contrib import admin
 from django.contrib.auth.admin import UserAdmin as DjangoUserAdmin
 
-from .models import StudentBlock, University, User
+from .models import (EmailVerificationToken, Report, StudentBlock, University, User)
 
 
 @admin.register(University)
@@ -40,3 +40,22 @@ class UserAdmin(DjangoUserAdmin):
 @admin.register(StudentBlock)
 class StudentBlockAdmin(admin.ModelAdmin):
     list_display = ('blocker', 'blocked', 'created_at')
+
+@admin.register(Report)
+class ReportAdmin(admin.ModelAdmin):
+    list_display = ('id', 'reason', 'reporter', 'reported_student',
+                    'status', 'created_at')
+    list_filter = ('status', 'reason')
+    search_fields = ('reporter__email', 'reported_student__email')
+    readonly_fields = ('reporter', 'reported_student', 'listing', 'reason',
+                       'details', 'created_at', 'resolved_at')
+
+
+@admin.register(EmailVerificationToken)
+class EmailVerificationTokenAdmin(admin.ModelAdmin):
+    list_display = ('user', 'created_at', 'expires_at', 'used_at')
+    readonly_fields = ('user', 'token_hash', 'created_at',
+                       'expires_at', 'used_at')
+
+    def has_add_permission(self, request):
+        return False

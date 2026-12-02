@@ -4,6 +4,7 @@ from django.core.validators import RegexValidator
 from django.db import models
 from django.db.models import Q
 from django.utils import timezone
+from datetime import timedelta
 
 
 class University(models.Model):
@@ -156,3 +157,114 @@ class StudentBlock(models.Model):
             Q(blocker=user_a, blocked=user_b)
             | Q(blocker=user_b, blocked=user_a)
         ).exists()
+
+def default_token_expiry():
+    """A verification link is valid for 24 hours."""
+    return timezone.now() + timedelta(hours=24)
+
+
+class EmailVerificationToken(models.Model):
+    """Only a SHA-256 hash of the token is stored (64 hex characters)."""
+    user = models.ForeignKey(
+        User, on_delete=models.CASCADE, related_name='verification_tokens',
+    )
+    token_hash = models.CharField(max_length=64, unique=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    expires_at = models.DateTimeField(default=default_token_expiry)
+    used_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        constraints = [
+            models.CheckConstraint(
+                condition=Q(expires_at__gt=models.F('created_at')),
+                name='chk_token_expiry_after_creation',
+            ),
+        ]
+
+    def __str__(self):
+        return f'Token for {self.user}'
+
+
+class Report(models.Model):
+    """
+    A student reports another student, optionally about a specific listing.
+    Handled by moderators in the admin.
+    """
+
+    class Reason(models.TextChoices):
+        SPAM = 'SPAM', 'Spam'
+        FRAUD = 'FRAUD', 'Fraud'
+        HARASSMENT = 'HARASSMENT', 'Harassment'
+        INAPPROPRIATE_CONTENT = 'INAPPROPRIATE_CONTENT', 'Inappropriate content'
+        COUNTERFEIT = 'COUNTERFEIT', 'Counterfeit'
+        OTHER = 'OTHER', 'Other'
+
+    class Status(models.TextChoices):
+        OPEN = 'OPEN', 'Open'
+        REVIEWING = 'REVIEWING', 'Reviewing'
+        RESOLVED = 'RESOLVED', 'Resolved'
+        DISMISSED = 'DISMISSED', 'Dismissed'
+
+    CLOSED_STATUSES = ('RESOLVED', 'DISMISSED')
+
+    reporter = models.ForeignKey(
+        User, on_delete=models.PROTECT, related_name='reports_made',
+    )
+    reported_student = models.ForeignKey(
+        User, on_delete=models.PROTECT, related_name='reports_received',
+    )
+    listing = models.ForeignKey(
+        'catalog.Listing', on_delete=models.PROTECT,
+        null=True, blank=True, related_name='reports',
+    )
+    reason = models.CharField(max_length=30, choices=Reason.choices)
+    details = models.TextField(blank=True)
+    status = models.CharField(
+        max_length=20, choices=Status.choices, default=Status.OPEN,
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+    resolved_at = models.DateTimeField(null=True, blank=True)
+    resolution_note = models.TextField(blank=True)
+
+    class Meta:
+        ordering = ['-created_at']
+        constraints = [
+            models.CheckConstraint(
+                condition=~Q(reporter=models.F('reported_student')),
+                name='chk_report_not_self',
+            ),
+            # resolved_at is set exactly when the report is closed.
+            models.CheckConstraint(
+                condition=(
+                    Q(status__in=['RESOLVED', 'DISMISSED'],
+                      resolved_at__isnull=False)
+                    | (~Q(status__in=['RESOLVED', 'DISMISSED'])
+                       & Q(resolved_at__isnull=True))
+                ),
+                name='chk_report_resolved_at_matches_status',
+            ),
+        ]
+        indexes = [
+            models.Index(
+                fields=['created_at'],
+                condition=Q(status__in=['OPEN', 'REVIEWING']),
+                name='idx_report_open',
+            ),
+        ]
+
+    def __str__(self):
+        return f'Report #{self.pk}: {self.get_reason_display()}'
+
+    def clean(self):
+        super().clean()
+        if self.listing_id and self.listing.seller_id != self.reported_student_id:
+            raise ValidationError(
+                {'listing': 'The listing must belong to the reported student.'}
+            )
+
+    def save(self, *args, **kwargs):
+        if self.status in self.CLOSED_STATUSES:
+            self.resolved_at = self.resolved_at or timezone.now()
+        else:
+            self.resolved_at = None
+        super().save(*args, **kwargs)

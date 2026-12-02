@@ -217,3 +217,27 @@ class Listing(models.Model):
                     'Only active students with a verified e-mail address '
                     'can create listings.'
                 )
+
+
+class ListingImage(models.Model):
+    listing = models.ForeignKey(
+        Listing, on_delete=models.CASCADE, related_name='images',
+    )
+    image = models.ImageField(upload_to='listings/%Y/%m/')
+    display_order = models.PositiveSmallIntegerField(default=1)
+
+    class Meta:
+        ordering = ['listing', 'display_order']
+        constraints = [
+            models.UniqueConstraint(
+                fields=['listing', 'display_order'],
+                name='uq_listing_image_order',
+            ),
+            models.CheckConstraint(
+                condition=Q(display_order__gt=0),
+                name='chk_listing_image_order_positive',
+            ),
+        ]
+
+    def __str__(self):
+        return f'Image {self.display_order} of listing #{self.listing_id}'

@@ -1,7 +1,6 @@
 from django.contrib import admin
 
-from .models import Author, Book, BookAuthor, Category, Listing, Publisher
-
+from .models import (Author, Book, BookAuthor, Category, Listing, ListingImage, Publisher)
 
 @admin.register(Category)
 class CategoryAdmin(admin.ModelAdmin):
@@ -32,6 +31,9 @@ class BookAdmin(admin.ModelAdmin):
     search_fields = ('title', 'isbn')
     inlines = [BookAuthorInline]
 
+class ListingImageInline(admin.TabularInline):
+    model = ListingImage
+    extra = 1
 
 @admin.register(Listing)
 class ListingAdmin(admin.ModelAdmin):
@@ -39,3 +41,4 @@ class ListingAdmin(admin.ModelAdmin):
                     'status', 'created_at')
     list_filter = ('status', 'book_condition')
     search_fields = ('book__title', 'seller__email')
+    inlines = [ListingImageInline]

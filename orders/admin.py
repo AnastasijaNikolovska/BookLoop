@@ -1,6 +1,6 @@
 from django.contrib import admin
 
-from .models import Order, OrderItem
+from .models import Order, OrderItem, Review
 
 
 class OrderItemInline(admin.TabularInline):
@@ -26,3 +26,8 @@ class OrderAdmin(admin.ModelAdmin):
 
     def has_add_permission(self, request):
         return False
+
+@admin.register(Review)
+class ReviewAdmin(admin.ModelAdmin):
+    list_display = ('id', 'order', 'rating', 'created_at')
+    list_filter = ('rating',)
