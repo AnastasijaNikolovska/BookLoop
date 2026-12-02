@@ -1,0 +1,183 @@
+from django import forms
+from django.core.exceptions import ValidationError
+
+from .models import Book, Author, Listing, Publisher, Category
+from .utils import normalize_isbn, is_valid_isbn13
+
+from .models import Listing
+
+
+class ListingForm(forms.ModelForm):
+    class Meta:
+        model = Listing
+        fields = [
+            "book",
+            "price",
+            "book_condition",
+            "description",
+        ]
+
+        widgets = {
+            "book": forms.Select(attrs={
+                "class": "form-select",
+            }),
+            "price": forms.NumberInput(attrs={
+                "class": "form-control",
+                "placeholder": "Enter price",
+                "step": "0.01",
+                "min": "0",
+            }),
+            "book_condition": forms.Select(attrs={
+                "class": "form-select",
+            }),
+            "description": forms.Textarea(attrs={
+                "class": "form-control",
+                "rows": 4,
+                "placeholder": "Describe the book's condition and any additional details...",
+            }),
+        }
+
+        labels = {
+            "book": "Book",
+            "price": "Price",
+            "book_condition": "Book condition",
+            "description": "Description",
+        }
+
+class BookForm(forms.ModelForm):
+    authors = forms.CharField(
+        max_length=500,
+        required=True,
+        label="Author(s)",
+        help_text="Enter multiple authors separated by commas.",
+        widget=forms.TextInput(attrs={
+            "class": "form-control",
+            "placeholder": "e.g. John Smith, Jane Doe",
+        }),
+    )
+
+    class Meta:
+        model = Book
+        fields = [
+            "title",
+            "isbn",
+            "edition",
+            "publication_year",
+            "publisher",
+            "category",
+            "description",
+        ]
+
+        widgets = {
+            "title": forms.TextInput(attrs={
+                "class": "form-control",
+                "placeholder": "Enter book title",
+            }),
+            "isbn": forms.TextInput(attrs={
+                "class": "form-control",
+                "placeholder": "ISBN-10 or ISBN-13 (optional)",
+            }),
+            "edition": forms.TextInput(attrs={
+                "class": "form-control",
+                "placeholder": "e.g. 2nd Edition",
+            }),
+            "publication_year": forms.NumberInput(attrs={
+                "class": "form-control",
+                "placeholder": "e.g. 2024",
+            }),
+            "publisher": forms.Select(attrs={
+                "class": "form-select",
+            }),
+            "category": forms.Select(attrs={
+                "class": "form-select",
+            }),
+            "description": forms.Textarea(attrs={
+                "class": "form-control",
+                "rows": 3,
+            }),
+        }
+
+    def clean_isbn(self):
+        isbn = normalize_isbn(self.cleaned_data.get("isbn"))
+
+        if isbn and not is_valid_isbn13(isbn):
+            raise ValidationError(
+                "Enter a valid ISBN-10 or ISBN-13."
+            )
+
+        if isbn and Book.objects.filter(isbn=isbn).exists():
+            raise ValidationError(
+                "This ISBN already exists in the catalogue. "
+                "Please select the existing book instead."
+            )
+
+        return isbn
+
+    def clean_authors(self):
+        raw_authors = self.cleaned_data["authors"]
+
+        authors = []
+        for name in raw_authors.split(","):
+            name = " ".join(name.strip().split())
+
+            if not name:
+                continue
+
+            parts = name.split()
+
+            if len(parts) < 2:
+                raise ValidationError(
+                    "Enter each author's first and last name."
+                )
+
+            author = {
+                "first_name": parts[0],
+                "last_name": " ".join(parts[1:]),
+            }
+
+            if author not in authors:
+                authors.append(author)
+
+        if not authors:
+            raise ValidationError("Enter at least one author.")
+
+        return authors
+
+class ListingDetailsForm(forms.ModelForm):
+    class Meta:
+        model = Listing
+        fields = [
+            "price",
+            "book_condition",
+            "description",
+        ]
+
+        widgets = {
+            "price": forms.NumberInput(attrs={
+                "class": "form-control",
+                "placeholder": "Enter price",
+                "step": "0.01",
+                "min": "0",
+            }),
+            "book_condition": forms.Select(attrs={
+                "class": "form-select",
+            }),
+            "description": forms.Textarea(attrs={
+                "class": "form-control",
+                "rows": 4,
+                "placeholder": "Describe the book's condition and additional details...",
+            }),
+        }
+
+class ExistingBookForm(forms.Form):
+    book = forms.ModelChoiceField(
+        queryset=Book.objects.none(),
+        label="Select an existing book",
+        widget=forms.Select(attrs={
+            "class": "form-select",
+        }),
+    )
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["book"].queryset = Book.objects.order_by("title")

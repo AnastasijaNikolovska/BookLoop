@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sell Your Book | BookLoop</title>
+
+    <link
+        href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
+        rel="stylesheet"
+    >
+
+    <style>
+        body {
+            background-color: #f8f9fa;
+        }
+
+        .listing-container {
+            max-width: 800px;
+            margin: 50px auto;
+            padding: 35px;
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 4px 18px rgba(0, 0, 0, 0.06);
+        }
+
+        .section-title {
+            font-weight: 600;
+            margin-bottom: 20px;
+        }
+
+        .form-label {
+            font-weight: 500;
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="container">
+    <div class="listing-container">
+
+        <h2 class="mb-2">Sell Your Book</h2>
+        <p class="text-muted mb-4">
+            Add your book to BookLoop and make it available to other students.
+        </p>
+
+        {% if messages %}
+            {% for message in messages %}
+                <div class="alert alert-{{ message.tags }}">
+                    {{ message }}
+                </div>
+            {% endfor %}
+        {% endif %}
+
+        <form method="POST">
+            {% csrf_token %}
+
+            <h5 class="section-title">1. Choose a book</h5>
+
+
+            <div class="form-check mb-2">
+                <input
+                    class="form-check-input"
+                    type="radio"
+                    name="book_choice"
+                    id="existing_choice"
+                    value="existing"
+                    {% if selected_choice == "existing" %}checked{% endif %}
+                >
+                <label class="form-check-label" for="existing_choice">
+                    Select an existing book
+                </label>
+            </div>
+
+            <div class="form-check mb-3">
+                <input
+                    class="form-check-input"
+                    type="radio"
+                    name="book_choice"
+                    id="new_choice"
+                    value="new"
+                    {% if selected_choice == "new" %}checked{% endif %}
+                >
+                <label class="form-check-label" for="new_choice">
+                    Add a new book
+                </label>
+            </div>
+
+            <div id="existing_book_section">
+                <div class="mb-3">
+                    {{ existing_book_form.book.label_tag }}
+                    {{ existing_book_form.book }}
+                    {% for error in existing_book_form.book.errors %}
+                        <div class="text-danger small">{{ error }}</div>
+                    {% endfor %}
+                </div>
+            </div>
+
+            <div id="new_book_section">
+                <h5 class="section-title">Book information</h5>
+
+                {% for field in book_form %}
+                    <div class="mb-3">
+                        {{ field.label_tag }}
+                        {{ field }}
+                        {% if field.help_text %}
+                            <div class="form-text">{{ field.help_text }}</div>
+                        {% endif %}
+                        {% for error in field.errors %}
+                            <div class="text-danger small">{{ error }}</div>
+                        {% endfor %}
+                    </div>
+                {% endfor %}
+
+                {% for error in book_form.non_field_errors %}
+                    <div class="text-danger small">{{ error }}</div>
+                {% endfor %}
+            </div>
+
+            <hr class="my-4">
+
+            <h5 class="section-title">2. Your copy</h5>
+
+            {% for field in listing_form %}
+                <div class="mb-3">
+                    {{ field.label_tag }}
+                    {{ field }}
+                    {% for error in field.errors %}
+                        <div class="text-danger small">{{ error }}</div>
+                    {% endfor %}
+                </div>
+            {% endfor %}
+
+            {% for error in listing_form.non_field_errors %}
+                <div class="text-danger small">{{ error }}</div>
+            {% endfor %}
+
+            <button type="submit" class="btn btn-primary w-100 mt-3">
+                Publish Listing
+            </button>
+        </form>
+
+    </div>
+</div>
+
+<script>
+    document.addEventListener("DOMContentLoaded", function () {
+        const existingChoice = document.getElementById("existing_choice");
+        const newChoice = document.getElementById("new_choice");
+
+        const existingSection = document.getElementById("existing_book_section");
+        const newSection = document.getElementById("new_book_section");
+
+        function updateBookSections() {
+            const isExisting = existingChoice.checked;
+
+            existingSection.style.display = isExisting ? "block" : "none";
+            newSection.style.display = isExisting ? "none" : "block";
+
+            existingSection.querySelectorAll("input, select, textarea")
+                .forEach(field => field.disabled = !isExisting);
+
+            newSection.querySelectorAll("input, select, textarea")
+                .forEach(field => field.disabled = isExisting);
+        }
+
+        existingChoice.addEventListener("change", updateBookSections);
+        newChoice.addEventListener("change", updateBookSections);
+
+        updateBookSections();
+    });
+</script>
+
+</body>
+</html>
