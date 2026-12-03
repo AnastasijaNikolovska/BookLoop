@@ -3,6 +3,7 @@ from django.contrib.auth.decorators import login_required
 from django.core.exceptions import ValidationError
 from django.db import transaction
 from django.shortcuts import get_object_or_404, redirect, render
+from django.views.decorators.http import require_POST
 
 from django.db.models import Q
 from .models import Author, BookAuthor, Category, Listing, ListingImage
@@ -188,9 +189,8 @@ def marketplace(request):
 
 
 def listing_detail(request, listing_id):
-    listing = get_object_or_404(
+    queryset = (
         Listing.objects
-        .filter(status="AVAILABLE")
         .select_related(
             "book",
             "seller",
@@ -200,9 +200,17 @@ def listing_detail(request, listing_id):
         .prefetch_related(
             "book__authors",
             "images",
-        ),
-        pk=listing_id,
+        )
     )
+
+    if request.user.is_authenticated:
+        queryset = queryset.filter(
+            Q(status="AVAILABLE") | Q(seller=request.user)
+        )
+    else:
+        queryset = queryset.filter(status="AVAILABLE")
+
+    listing = get_object_or_404(queryset, pk=listing_id)
 
     listing_images = listing.images.all()
 
@@ -214,3 +222,107 @@ def listing_detail(request, listing_id):
             "listing_images": listing_images,
         },
     )
+
+
+@login_required
+def my_listings(request):
+    listings = (
+        Listing.objects
+        .filter(seller=request.user)
+        .select_related("book", "book__category")
+        .order_by("-created_at")
+    )
+
+    return render(
+        request,
+        "catalog/my_listings.html",
+        {"listings": listings},
+    )
+
+@login_required
+def edit_listing(request, listing_id):
+    listing = get_object_or_404(
+        Listing,
+        pk=listing_id,
+        seller=request.user,
+    )
+
+    if listing.status in ["SOLD", "REMOVED"]:
+        messages.error(
+            request,
+            "Sold or removed listings cannot be edited.",
+        )
+        return redirect("catalog:my_listings")
+
+    if request.method == "POST":
+        form = ListingDetailsForm(request.POST, instance=listing)
+
+        if form.is_valid():
+            try:
+                updated_listing = form.save(commit=False)
+                updated_listing.full_clean()
+                updated_listing.save()
+
+                messages.success(
+                    request,
+                    "Your listing has been updated successfully.",
+                )
+                return redirect("catalog:my_listings")
+
+            except ValidationError as error:
+                form.add_error(None, error)
+    else:
+        form = ListingDetailsForm(instance=listing)
+
+    return render(
+        request,
+        "catalog/edit_listing.html",
+        {
+            "form": form,
+            "listing": listing,
+        },
+    )
+
+@login_required
+@require_POST
+def mark_listing_as_sold(request, listing_id):
+    listing = get_object_or_404(
+        Listing,
+        pk=listing_id,
+        seller=request.user,
+    )
+
+    if listing.status in ["SOLD", "REMOVED"]:
+        messages.error(request, "This listing cannot be marked as sold.")
+        return redirect("catalog:my_listings")
+
+    listing.status = "SOLD"
+    listing.save(update_fields=["status", "updated_at"])
+
+    messages.success(request, "Your listing has been marked as sold.")
+
+    return redirect("catalog:my_listings")
+
+@login_required
+@require_POST
+def remove_listing(request, listing_id):
+    listing = get_object_or_404(
+        Listing,
+        pk=listing_id,
+        seller=request.user,
+    )
+
+    if listing.status == "SOLD":
+        messages.error(request, "A sold listing cannot be removed.")
+        return redirect("catalog:my_listings")
+
+    if listing.status == "REMOVED":
+        messages.error(request, "This listing has already been removed.")
+        return redirect("catalog:my_listings")
+
+    listing.status = "REMOVED"
+    listing.save(update_fields=["status", "updated_at"])
+
+    messages.success(request, "Your listing has been removed.")
+
+    return redirect("catalog:my_listings")
