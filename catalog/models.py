@@ -64,6 +64,7 @@ class Book(models.Model):
         null=True, blank=True, related_name='books',
     )
     description = models.TextField(blank=True)
+    cover_image = models.ImageField(upload_to="book_covers/", blank=True, null=True)
     authors = models.ManyToManyField(
         Author, through='BookAuthor', related_name='books',
     )

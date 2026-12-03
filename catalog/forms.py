@@ -66,6 +66,7 @@ class BookForm(forms.ModelForm):
             "publisher",
             "category",
             "description",
+            "cover_image",
         ]
 
         widgets = {
@@ -94,6 +95,10 @@ class BookForm(forms.ModelForm):
             "description": forms.Textarea(attrs={
                 "class": "form-control",
                 "rows": 3,
+            }),
+            "cover_image": forms.ClearableFileInput(attrs={
+                "class": "form-control",
+                "accept": "image/*",
             }),
         }
 
@@ -181,3 +186,43 @@ class ExistingBookForm(forms.Form):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.fields["book"].queryset = Book.objects.order_by("title")
+
+
+class MultipleImageInput(forms.ClearableFileInput):
+    allow_multiple_selected = True
+
+
+class MultipleImageField(forms.ImageField):
+    def __init__(self, *args, **kwargs):
+        kwargs.setdefault("widget", MultipleImageInput())
+        super().__init__(*args, **kwargs)
+
+    def clean(self, data, initial=None):
+        if isinstance(data, (list, tuple)):
+            return [
+                super(MultipleImageField, self).clean(image, initial)
+                for image in data
+            ]
+
+        if data:
+            return [super().clean(data, initial)]
+
+        return []
+
+
+class ListingImagesForm(forms.Form):
+    images = MultipleImageField(
+        required=False,
+        label="Photos of your book",
+        help_text="Upload up to 5 photos showing the actual condition of your copy.",
+    )
+
+    def clean_images(self):
+        images = self.cleaned_data["images"]
+
+        if len(images) > 5:
+            raise forms.ValidationError(
+                "You can upload a maximum of 5 photos."
+            )
+
+        return images

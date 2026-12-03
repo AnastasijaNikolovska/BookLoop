@@ -5,12 +5,13 @@ from django.db import transaction
 from django.shortcuts import get_object_or_404, redirect, render
 
 from django.db.models import Q
-from .models import Author, BookAuthor, Category, Listing
+from .models import Author, BookAuthor, Category, Listing, ListingImage
 
 from .forms import (
     BookForm,
     ExistingBookForm,
     ListingDetailsForm,
+    ListingImagesForm,
 )
 
 
@@ -22,29 +23,51 @@ def create_listing(request):
         existing_book_form = ExistingBookForm()
         book_form = BookForm()
         listing_form = ListingDetailsForm(request.POST)
+        images_form = ListingImagesForm(request.POST, request.FILES)
 
         if book_choice == "existing":
             existing_book_form = ExistingBookForm(request.POST)
 
-            if existing_book_form.is_valid() and listing_form.is_valid():
-                book = existing_book_form.cleaned_data["book"]
+            if (
+                    existing_book_form.is_valid()
+                    and listing_form.is_valid()
+                    and images_form.is_valid()
+            ):
+                try:
+                    with transaction.atomic():
+                        listing = listing_form.save(commit=False)
+                        listing.book = existing_book_form.cleaned_data["book"]
+                        listing.seller = request.user
+                        listing.full_clean()
+                        listing.save()
 
-                listing = listing_form.save(commit=False)
-                listing.book = book
-                listing.seller = request.user
-                listing.full_clean()
-                listing.save()
+                        for order, image in enumerate(
+                                images_form.cleaned_data["images"],
+                                start=1,
+                        ):
+                            ListingImage.objects.create(
+                                listing=listing,
+                                image=image,
+                                display_order=order,
+                            )
 
-                messages.success(
-                    request,
-                    "Your book listing has been created successfully.",
-                )
-                return redirect("catalog:marketplace")
+                    messages.success(
+                        request,
+                        "Your book listing has been created successfully.",
+                    )
+                    return redirect("catalog:marketplace")
+
+                except ValidationError as error:
+                    listing_form.add_error(None, error)
 
         elif book_choice == "new":
-            book_form = BookForm(request.POST)
+            book_form = BookForm(request.POST, request.FILES)
 
-            if book_form.is_valid() and listing_form.is_valid():
+            if (
+                    book_form.is_valid()
+                    and listing_form.is_valid()
+                    and images_form.is_valid()
+            ):
                 try:
                     with transaction.atomic():
                         book = book_form.save(commit=False)
@@ -53,8 +76,8 @@ def create_listing(request):
                         book.save()
 
                         for order, author_data in enumerate(
-                            book_form.cleaned_data["authors"],
-                            start=1,
+                                book_form.cleaned_data["authors"],
+                                start=1,
                         ):
                             author = Author.objects.filter(
                                 first_name__iexact=author_data["first_name"],
@@ -76,6 +99,16 @@ def create_listing(request):
                         listing.full_clean()
                         listing.save()
 
+                        for order, image in enumerate(
+                                images_form.cleaned_data["images"],
+                                start=1,
+                        ):
+                            ListingImage.objects.create(
+                                listing=listing,
+                                image=image,
+                                display_order=order,
+                            )
+
                     messages.success(
                         request,
                         "Your new book and listing have been created successfully.",
@@ -92,6 +125,7 @@ def create_listing(request):
         existing_book_form = ExistingBookForm()
         book_form = BookForm()
         listing_form = ListingDetailsForm()
+        images_form = ListingImagesForm()
 
     return render(
         request,
@@ -100,6 +134,7 @@ def create_listing(request):
             "existing_book_form": existing_book_form,
             "book_form": book_form,
             "listing_form": listing_form,
+            "images_form": images_form,
             "selected_choice": (
                 request.POST.get("book_choice", "existing")
                 if request.method == "POST"
@@ -107,6 +142,7 @@ def create_listing(request):
             ),
         },
     )
+
 
 def marketplace(request):
     listings = (
@@ -150,6 +186,7 @@ def marketplace(request):
         },
     )
 
+
 def listing_detail(request, listing_id):
     listing = get_object_or_404(
         Listing.objects
@@ -160,12 +197,20 @@ def listing_detail(request, listing_id):
             "book__publisher",
             "book__category",
         )
-        .prefetch_related("book__authors"),
+        .prefetch_related(
+            "book__authors",
+            "images",
+        ),
         pk=listing_id,
     )
+
+    listing_images = listing.images.all()
 
     return render(
         request,
         "catalog/listing_detail.html",
-        {"listing": listing},
+        {
+            "listing": listing,
+            "listing_images": listing_images,
+        },
     )

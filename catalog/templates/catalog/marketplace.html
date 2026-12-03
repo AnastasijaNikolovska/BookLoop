@@ -58,6 +58,25 @@
             padding: 55px 20px;
             text-align: center;
         }
+
+        .book-cover {
+            width: 100%;
+            height: 240px;
+            object-fit: contain;
+            padding: 12px;
+            background-color: #ffffff;
+            border-radius: 12px 12px 0 0;
+        }
+
+        .book-cover-placeholder {
+            height: 240px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background-color: #eef1f4;
+            color: #6c757d;
+            border-radius: 12px 12px 0 0;
+        }
     </style>
 </head>
 
@@ -143,6 +162,19 @@
             {% for listing in listings %}
                 <div class="col-md-6 col-lg-4">
                     <div class="card book-card">
+
+                        {% if listing.book.cover_image %}
+                            <img
+                                    src="{{ listing.book.cover_image.url }}"
+                                    alt="{{ listing.book.title }} cover"
+                                    class="book-cover"
+                            >
+                        {% else %}
+                            <div class="book-cover-placeholder">
+                                <span>No cover available</span>
+                            </div>
+                        {% endif %}
+
                         <div class="card-body">
 
                             <h5 class="book-title">
