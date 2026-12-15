@@ -65,6 +65,11 @@
                     My Listings
                 </a>
 
+                <a href="{% url 'orders:order_list' %}"
+                   class="text-decoration-none text-dark">
+                    My Orders
+                </a>
+
                 <a href="{% url 'accounts:profile' %}"
                    class="text-decoration-none text-dark">
                     My Profile
@@ -155,21 +160,64 @@
             {% endif %}
         </div>
 
-        <!-- Contact Seller -->
+        <!-- Purchase and Contact Seller -->
+
         {% if listing.status == "AVAILABLE" %}
+
             {% if user.is_authenticated %}
+
                 {% if user.id != listing.seller_id %}
+
+                    {% if user.is_email_verified %}
+
+                        <form method="POST"
+                              action="{% url 'orders:place_order' %}"
+                              class="mt-4">
+
+                            {% csrf_token %}
+
+                            <input type="hidden"
+                                   name="listing_ids"
+                                   value="{{ listing.id }}">
+
+                            <button type="submit"
+                                    class="btn btn-success w-100"
+                                    onclick="return confirm('Are you sure you want to request this book?');">
+
+                                Request to Buy
+
+                            </button>
+
+                        </form>
+
+                        <p class="text-muted small text-center mt-2">
+                            The seller has 48 hours to confirm your request.
+                        </p>
+
+                    {% else %}
+
+                        <div class="alert alert-warning mt-4">
+                            You must verify your email address before placing an order.
+                        </div>
+
+                    {% endif %}
+
                     <a href="{% url 'messaging:start_conversation' listing.id %}"
-                       class="btn btn-primary w-100 mt-4">
+                       class="btn btn-primary w-100 mt-2">
                         Contact Seller
                     </a>
+
                 {% endif %}
+
             {% else %}
+
                 <a href="{% url 'accounts:login' %}"
-                   class="btn btn-primary w-100 mt-4">
-                    Log in to Contact Seller
+                   class="btn btn-success w-100 mt-4">
+                    Log in to Request This Book
                 </a>
+
             {% endif %}
+
         {% endif %}
 
     </div>
