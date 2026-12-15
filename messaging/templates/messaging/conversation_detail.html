@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Conversation | BookLoop</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
+          rel="stylesheet">
+</head>
+<body class="bg-light">
+
+<nav class="navbar navbar-expand-lg navbar-light bg-white shadow-sm">
+    <div class="container">
+        <a class="navbar-brand text-dark" href="/">BookLoop</a>
+
+        <div class="ms-auto d-flex gap-3">
+            <a href="/catalog/" class="text-decoration-none text-dark">
+                Marketplace
+            </a>
+            <a href="{% url 'messaging:conversation_list' %}"
+               class="text-decoration-none text-dark">
+                My Messages
+            </a>
+            <a href="/accounts/profile/" class="text-decoration-none text-dark">
+                My Profile
+            </a>
+        </div>
+    </div>
+</nav>
+
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+
+            <div class="card border-0 shadow-sm mb-4">
+                <div class="card-body">
+                    <h4 class="mb-1">
+                        {{ conversation.listing.book.title }}
+                    </h4>
+
+                    <p class="text-muted mb-2">
+                        {% if conversation.buyer_id == user.id %}
+                            Conversation with
+                            {{ conversation.listing.seller.get_full_name|default:conversation.listing.seller.email }}
+                        {% else %}
+                            Conversation with
+                            {{ conversation.buyer.get_full_name|default:conversation.buyer.email }}
+                        {% endif %}
+                    </p>
+
+                    <a href="{% url 'catalog:listing_detail' conversation.listing.id %}"
+                       class="text-decoration-none">
+                        View Book Listing
+                    </a>
+                </div>
+            </div>
+
+            <div class="card border-0 shadow-sm">
+                <div class="card-body">
+
+                    <h5 class="mb-4">Messages</h5>
+
+                    <div class="mb-4" style="max-height: 450px; overflow-y: auto;">
+
+                        {% for message in conversation_messages %}
+                            <div class="d-flex mb-3
+                                {% if message.sender_id == user.id %}
+                                    justify-content-end
+                                {% else %}
+                                    justify-content-start
+                                {% endif %}">
+
+                                <div class="p-3 rounded-3
+                                    {% if message.sender_id == user.id %}
+                                        bg-primary text-white
+                                    {% else %}
+                                        bg-light border
+                                    {% endif %}"
+                                    style="max-width: 75%;">
+
+                                    <div class="small fw-bold mb-1">
+                                        {% if message.sender_id == user.id %}
+                                            You
+                                        {% else %}
+                                            {{ message.sender.get_full_name|default:message.sender.email }}
+                                        {% endif %}
+                                    </div>
+
+                                    <div style="white-space: pre-wrap; overflow-wrap: anywhere;">{{ message.text }}</div>
+
+                                    <div class="small mt-2
+                                        {% if message.sender_id == user.id %}
+                                            text-white-50
+                                        {% else %}
+                                            text-muted
+                                        {% endif %}">
+                                        {{ message.sent_at|date:"d M Y, H:i" }}
+                                    </div>
+
+                                </div>
+                            </div>
+                        {% empty %}
+                            <p class="text-muted text-center py-4">
+                                No messages yet. Start the conversation.
+                            </p>
+                        {% endfor %}
+
+                    </div>
+
+                    <hr>
+
+                    <form method="POST">
+                        {% csrf_token %}
+
+                        <div class="mb-3">
+                            {{ form.text }}
+                            {% for error in form.text.errors %}
+                                <div class="text-danger small mt-1">
+                                    {{ error }}
+                                </div>
+                            {% endfor %}
+                        </div>
+
+                        <button type="submit" class="btn btn-primary">
+                            Send Message
+                        </button>
+                    </form>
+
+                </div>
+            </div>
+
+        </div>
+    </div>
+</div>
+
+</body>
+</html>
