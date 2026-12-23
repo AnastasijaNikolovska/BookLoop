@@ -3,6 +3,7 @@ import secrets
 
 from django.core.exceptions import ValidationError
 from django.db import transaction
+from django.db.models import Q
 from django.utils import timezone
 
 from .models import EmailVerificationToken, StudentBlock, User
@@ -80,16 +81,9 @@ def unblock_student(blocker, blocked):
 @transaction.atomic
 def anonymize_student(user):
     """
-    Right-to-erasure path. A student is never deleted, because orders,
-    reviews and messages of other students refer to them. Instead:
-      * open orders of the student are cancelled
-      * personal data is wiped and the account is deactivated
-      * the student's listings are removed and their text/images cleared
-      * the student's messages and review comments are redacted
-      * verification tokens and blocks are deleted
-    Image files in storage must be removed by the application.
+    Anonymizes a student account while preserving historical records.
     """
-    # Imported here to avoid circular imports between apps.
+
     from catalog.models import Listing, ListingImage
     from messaging.models import Message
     from orders import services as order_services
@@ -97,23 +91,75 @@ def anonymize_student(user):
 
     try:
         user = User.objects.select_for_update().get(
-            pk=user.pk, anonymized_at__isnull=True,
+            pk=user.pk,
+            anonymized_at__isnull=True,
         )
     except User.DoesNotExist:
-        raise ValidationError('Student does not exist or is already anonymized.')
+        raise ValidationError(
+            'Student does not exist or is already anonymized.'
+        )
 
+    # Cancel all pending and confirmed orders.
     open_orders = Order.objects.filter(
-        status__in=[Order.Status.PENDING, Order.Status.CONFIRMED],
-    ).filter(buyer=user) | Order.objects.filter(
-        status__in=[Order.Status.PENDING, Order.Status.CONFIRMED],
-        seller=user,
+        status__in=[
+            Order.Status.PENDING,
+            Order.Status.CONFIRMED,
+        ],
+    ).filter(
+        Q(buyer=user) | Q(seller=user)
     )
+
     for order_id in open_orders.order_by('pk').values_list('pk', flat=True):
         order_services.cancel_order(
-            order_id, user, 'The student deleted their account.',
+            order_id,
+            user,
+            'The student deleted their account.',
         )
 
     now = timezone.now()
+
+    # Remove all listings from the marketplace.
+    listings = Listing.objects.filter(seller=user)
+
+    listings.exclude(
+        status=Listing.Status.SOLD,
+    ).update(
+        status=Listing.Status.REMOVED,
+        description='',
+        updated_at=now,
+    )
+
+    # Delete actual listing image files and their database records.
+    images = ListingImage.objects.filter(listing__seller=user)
+
+    for image in images:
+        if image.image:
+            image.image.delete(save=False)
+
+    images.delete()
+
+    # Clear the association between the student and books they created.
+    from catalog.models import Book
+
+    Book.objects.filter(created_by=user).update(created_by=None)
+
+    # Redact messages written by the anonymized student.
+    Message.objects.filter(sender=user).update(
+        text='[message removed]'
+    )
+
+    # Remove comments while preserving historical ratings.
+    Review.objects.filter(
+        Q(order__buyer=user) | Q(order__seller=user)
+    ).update(comment='')
+
+    # Delete verification tokens and blocking relationships.
+    user.verification_tokens.all().delete()
+    StudentBlock.objects.filter(
+        Q(blocker=user) | Q(blocked=user)
+    ).delete()
+
+    # Remove personal account information.
     user.first_name = 'Deleted'
     user.last_name = 'User'
     user.email = f'deleted+{user.pk}@invalid.local'
@@ -124,22 +170,7 @@ def anonymize_student(user):
     user.email_verified_at = None
     user.is_active = False
     user.anonymized_at = now
+
     user.save()
 
-    Listing.objects.filter(
-        seller=user, status=Listing.Status.AVAILABLE,
-    ).update(status=Listing.Status.REMOVED, updated_at=now)
-
-    removed = Listing.objects.filter(
-        seller=user, status=Listing.Status.REMOVED,
-    )
-    ListingImage.objects.filter(listing__in=removed).delete()
-    removed.update(description='', updated_at=now)
-
-    Message.objects.filter(sender=user).update(text='[message removed]')
-    Review.objects.filter(order__buyer=user).update(comment='')
-
-    user.verification_tokens.all().delete()
-    StudentBlock.objects.filter(blocker=user).delete()
-    StudentBlock.objects.filter(blocked=user).delete()
     return user

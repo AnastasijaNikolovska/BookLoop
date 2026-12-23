@@ -1,16 +1,17 @@
 from django.conf import settings
 from django.contrib import messages
+from django.contrib.auth import logout
 from django.contrib.auth.decorators import login_required
 from django.core.mail import send_mail
 from django.core.exceptions import ValidationError
 from django.db import transaction
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
+from django.views.decorators.http import require_POST
 
 from catalog.models import Listing
 from .forms import ReportForm, StudentRegistrationForm
-from .services import create_verification_token
-from .services import verify_email
+from .services import create_verification_token, verify_email, anonymize_student
 
 
 def register(request):
@@ -145,3 +146,22 @@ def create_report(request, listing_id):
             "listing": listing,
         },
     )
+
+@login_required
+@require_POST
+def delete_account(request):
+    try:
+        anonymize_student(request.user)
+
+        logout(request)
+
+        messages.success(
+            request,
+            "Your account has been successfully deleted."
+        )
+
+        return redirect("home")
+
+    except ValidationError as error:
+        messages.error(request, str(error))
+        return redirect("accounts:profile")
