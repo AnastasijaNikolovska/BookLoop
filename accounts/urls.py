@@ -12,6 +12,11 @@ urlpatterns = [
         name="profile"
     ),
     path(
+        "report/<int:listing_id>/",
+        views.create_report,
+        name="create_report",
+    ),
+    path(
         "register/",
         views.register,
         name="register",

@@ -4,10 +4,11 @@ from django.contrib.auth.decorators import login_required
 from django.core.mail import send_mail
 from django.core.exceptions import ValidationError
 from django.db import transaction
-from django.shortcuts import redirect, render
+from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 
-from .forms import StudentRegistrationForm
+from catalog.models import Listing
+from .forms import ReportForm, StudentRegistrationForm
 from .services import create_verification_token
 from .services import verify_email
 
@@ -81,4 +82,66 @@ def profile(request):
         request,
         "accounts/profile.html",
         {"user": request.user},
+    )
+
+@login_required
+def create_report(request, listing_id):
+    if not request.user.is_active or not request.user.is_email_verified:
+        messages.error(
+            request,
+            "You must have an active, verified account to submit a report."
+        )
+        return redirect("accounts:home")
+
+    listing = get_object_or_404(
+        Listing.objects.select_related("seller", "book"),
+        pk=listing_id,
+    )
+
+    if listing.seller_id == request.user.id:
+        messages.error(
+            request,
+            "You cannot report your own listing."
+        )
+        return redirect(
+            "catalog:listing_detail",
+            listing_id=listing.id,
+        )
+
+    if request.method == "POST":
+        form = ReportForm(
+            request.POST,
+            reporter=request.user,
+            listing=listing,
+        )
+
+        if form.is_valid():
+            try:
+                form.save()
+
+                messages.success(
+                    request,
+                    "Your report has been submitted successfully."
+                )
+                return redirect(
+                    "catalog:listing_detail",
+                    listing_id=listing.id,
+                )
+
+            except ValidationError as error:
+                form.add_error(None, error)
+
+    else:
+        form = ReportForm(
+            reporter=request.user,
+            listing=listing,
+        )
+
+    return render(
+        request,
+        "accounts/create_report.html",
+        {
+            "form": form,
+            "listing": listing,
+        },
     )

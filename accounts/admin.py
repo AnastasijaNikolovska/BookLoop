@@ -43,12 +43,67 @@ class StudentBlockAdmin(admin.ModelAdmin):
 
 @admin.register(Report)
 class ReportAdmin(admin.ModelAdmin):
-    list_display = ('id', 'reason', 'reporter', 'reported_student',
-                    'status', 'created_at')
-    list_filter = ('status', 'reason')
-    search_fields = ('reporter__email', 'reported_student__email')
-    readonly_fields = ('reporter', 'reported_student', 'listing', 'reason',
-                       'details', 'created_at', 'resolved_at')
+    list_display = (
+        'id',
+        'reason',
+        'reporter',
+        'reported_student',
+        'listing',
+        'status',
+        'created_at',
+        'resolved_at',
+    )
+
+    list_filter = (
+        'status',
+        'reason',
+        'created_at',
+    )
+
+    search_fields = (
+        'reporter__email',
+        'reported_student__email',
+        'listing__book__title',
+        'details',
+    )
+
+    readonly_fields = (
+        'reporter',
+        'reported_student',
+        'listing',
+        'reason',
+        'details',
+        'created_at',
+        'resolved_at',
+    )
+
+    fieldsets = (
+        ('Report Information', {
+            'fields': (
+                'reporter',
+                'reported_student',
+                'listing',
+                'reason',
+                'details',
+                'created_at',
+            )
+        }),
+        ('Moderation', {
+            'fields': (
+                'status',
+                'resolution_note',
+                'resolved_at',
+            )
+        }),
+    )
+
+    ordering = ('-created_at',)
+
+    list_select_related = (
+        'reporter',
+        'reported_student',
+        'listing',
+    )
 
 
 @admin.register(EmailVerificationToken)

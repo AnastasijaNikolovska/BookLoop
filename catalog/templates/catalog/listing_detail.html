@@ -207,6 +207,25 @@
                         Contact Seller
                     </a>
 
+                    {% if user.is_authenticated and user.id != listing.seller_id %}
+
+                        {% if user.is_email_verified %}
+
+                            <a href="{% url 'accounts:create_report' listing.id %}"
+                               class="btn btn-outline-danger w-100 mt-2">
+                                Report Listing
+                            </a>
+
+                        {% else %}
+
+                            <p class="text-muted small text-center mt-3">
+                                Verify your email address to report a listing.
+                            </p>
+
+                        {% endif %}
+
+                    {% endif %}
+
                 {% endif %}
 
             {% else %}

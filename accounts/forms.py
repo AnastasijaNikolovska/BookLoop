@@ -1,7 +1,8 @@
 from django import forms
 from django.contrib.auth.forms import UserCreationForm
 
-from .models import University, User
+from .models import Report, University, User
+from catalog.models import Listing
 
 
 class StudentRegistrationForm(UserCreationForm):
@@ -62,3 +63,42 @@ class StudentRegistrationForm(UserCreationForm):
             user.save()
 
         return user
+
+class ReportForm(forms.ModelForm):
+
+    class Meta:
+        model = Report
+        fields = [
+            'reason',
+            'details',
+        ]
+
+        widgets = {
+            'details': forms.Textarea(attrs={
+                'rows': 4,
+                'placeholder': 'Describe the problem...',
+                'class': 'form-control',
+            }),
+            'reason': forms.Select(attrs={
+                'class': 'form-select',
+            }),
+        }
+
+    def __init__(self, *args, reporter=None, listing=None, **kwargs):
+        super().__init__(*args, **kwargs)
+
+        self.reporter = reporter
+        self.listing = listing
+
+    def save(self, commit=True):
+        report = super().save(commit=False)
+
+        report.reporter = self.reporter
+        report.listing = self.listing
+        report.reported_student = self.listing.seller
+
+        if commit:
+            report.full_clean()
+            report.save()
+
+        return report
