@@ -1,0 +1,1 @@
+<li><span class="bl-dot{% if done %} on{% endif %}" aria-hidden="true">{% if done %}<svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="#fff" stroke-width="3"><path d="M3 9.5l4 4 8-9"/></svg>{% endif %}</span><strong>{{ name }}</strong><span>{% if done %}{{ when|date:"j M, H:i" }}{% else %}{{ later }}{% endif %}</span></li>

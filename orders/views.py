@@ -1,8 +1,9 @@
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import ValidationError
-from django.db.models import Q
+from django.db.models import Q, Sum
 from django.shortcuts import get_object_or_404, redirect, render
+from django.utils import timezone
 from django.views.decorators.http import require_POST
 
 from .models import Order
@@ -57,6 +58,40 @@ def place_order(request):
         messages.error(request, " ".join(error.messages))
         return redirect("catalog:marketplace")
 
+def _describe(order, user):
+    """Adds the short texts that the order list shows."""
+    order.is_selling = order.seller_id == user.pk
+    order.has_expired = (
+        order.status == Order.Status.PENDING
+        and order.expires_at <= timezone.now()
+    )
+    has_review = getattr(order, "review", None) is not None
+
+    order.needs_you = False
+    order.action_text = "See order"
+
+    if order.has_expired:
+        order.state_text = "Not confirmed in time"
+    elif order.status == Order.Status.PENDING and order.is_selling:
+        order.state_text = "Waiting for you"
+        order.action_text = "Confirm or decline"
+        order.needs_you = True
+    elif order.status == Order.Status.PENDING:
+        order.state_text = "Waiting for the seller"
+    elif order.status == Order.Status.CONFIRMED:
+        order.state_text = "Meet and hand over"
+    elif (
+        order.status == Order.Status.COMPLETED
+        and not order.is_selling
+        and not has_review
+    ):
+        order.state_text = "How was it?"
+        order.action_text = "Rate the seller"
+    else:
+        order.state_text = order.get_status_display()
+
+    return order
+
 
 @login_required
 def order_list(request):
@@ -68,10 +103,11 @@ def order_list(request):
         .filter(
             Q(buyer=request.user) | Q(seller=request.user)
         )
-        .select_related("buyer", "seller")
+        .select_related("buyer", "seller", "review")
         .prefetch_related(
-            "items__listing__book",
+            "items__listing__book__category",
         )
+        .annotate(total=Sum("items__price_at_purchase"))
         .order_by("-order_date")
     )
 
@@ -79,7 +115,9 @@ def order_list(request):
         request,
         "orders/order_list.html",
         {
-            "orders": orders,
+            "orders": [
+                _describe(order, request.user) for order in orders
+            ],
         },
     )
 
@@ -95,8 +133,9 @@ def order_detail(request, order_id):
         ).select_related(
             "buyer",
             "seller",
+            "cancelled_by",
         ).prefetch_related(
-            "items__listing__book",
+            "items__listing__book__category",
         ),
         pk=order_id,
     )
@@ -115,9 +154,9 @@ def order_detail(request, order_id):
             "seller_rating": seller_rating,
             "is_buyer": request.user.pk == order.buyer_id,
             "is_seller": request.user.pk == order.seller_id,
+            "is_expired": order.expires_at <= timezone.now(),
         },
     )
-
 
 @login_required
 @require_POST

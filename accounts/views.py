@@ -5,11 +5,12 @@ from django.contrib.auth.decorators import login_required
 from django.core.mail import send_mail
 from django.core.exceptions import ValidationError
 from django.db import transaction
+from django.db.models import Count, Q
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.views.decorators.http import require_POST
 
-from catalog.models import Listing
+from catalog.models import Category, Listing
 from .forms import ReportForm, StudentRegistrationForm
 from .services import create_verification_token, verify_email, anonymize_student
 
@@ -71,11 +72,41 @@ def verify_email_view(request, raw_token):
     return render(
         request,
         "accounts/verification_success.html",
-        {"user": user},
+        {"verified_user": user},
     )
 
 def home(request):
-    return render(request, "accounts/home.html")
+    available = (
+        Listing.objects
+        .filter(status=Listing.Status.AVAILABLE)
+        .select_related("book", "book__category", "seller")
+        .prefetch_related("book__authors")
+        .order_by("-created_at")
+    )
+    shelf = list(available[:12])
+
+    categories = (
+        Category.objects
+        .annotate(
+            book_count=Count(
+                "books__listings",
+                filter=Q(
+                    books__listings__status=Listing.Status.AVAILABLE
+                ),
+            )
+        )
+        .order_by("name")
+    )
+
+    return render(
+        request,
+        "accounts/home.html",
+        {
+            "shelf": shelf,
+            "newest": shelf[:5],
+            "categories": categories,
+        },
+    )
 
 @login_required
 def profile(request):
@@ -92,7 +123,7 @@ def create_report(request, listing_id):
             request,
             "You must have an active, verified account to submit a report."
         )
-        return redirect("accounts:home")
+        return redirect("home")
 
     listing = get_object_or_404(
         Listing.objects.select_related("seller", "book"),

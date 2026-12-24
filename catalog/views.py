@@ -6,6 +6,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
 
 from django.db.models import Q
+from orders.services import get_seller_rating
 from .models import Author, BookAuthor, Category, Listing, ListingImage
 
 from .forms import (
@@ -161,6 +162,10 @@ def marketplace(request):
     search_query = request.GET.get("q", "").strip()
     selected_category = request.GET.get("category", "")
 
+    # Ignore anything that is not a category number, e.g. ?category=abc
+    if not (selected_category.isascii() and selected_category.isdigit()):
+        selected_category = ""
+
     if search_query:
         listings = listings.filter(
             Q(book__title__icontains=search_query)
@@ -220,6 +225,7 @@ def listing_detail(request, listing_id):
         {
             "listing": listing,
             "listing_images": listing_images,
+            "seller_rating": get_seller_rating(listing.seller),
         },
     )
 
@@ -247,10 +253,10 @@ def edit_listing(request, listing_id):
         seller=request.user,
     )
 
-    if listing.status in ["SOLD", "REMOVED"]:
+    if listing.status != "AVAILABLE":
         messages.error(
             request,
-            "Sold or removed listings cannot be edited.",
+            "Only books that are on sale can be edited.",
         )
         return redirect("catalog:my_listings")
 
@@ -292,8 +298,8 @@ def mark_listing_as_sold(request, listing_id):
         seller=request.user,
     )
 
-    if listing.status in ["SOLD", "REMOVED"]:
-        messages.error(request, "This listing cannot be marked as sold.")
+    if listing.status != "AVAILABLE":
+        messages.error(request, "Only books that are on sale can be marked as sold.")
         return redirect("catalog:my_listings")
 
     listing.status = "SOLD"
@@ -311,6 +317,12 @@ def remove_listing(request, listing_id):
         pk=listing_id,
         seller=request.user,
     )
+    if listing.status == "RESERVED":
+        messages.error(
+            request,
+            "This book is part of an order. Finish or cancel the order first.",
+        )
+        return redirect("catalog:my_listings")
 
     if listing.status == "SOLD":
         messages.error(request, "A sold listing cannot be removed.")

@@ -1,85 +1,26 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
-    <title>Register | BookLoop</title>
-
-    <!-- Bootstrap 5 -->
-    <link
-        href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
-        rel="stylesheet"
-    >
-</head>
-
-<body class="bg-light">
-
-<div class="container d-flex justify-content-center align-items-center min-vh-100">
-
-    <div class="card shadow-sm border-0 p-4" style="max-width: 550px; width: 100%;">
-
-        <div class="text-center mb-4">
-            <h1 class="fw-bold">BookLoop</h1>
-            <p class="text-muted">Create your student account</p>
-        </div>
-
-        {% if messages %}
-            {% for message in messages %}
-                <div class="alert alert-success" role="alert">
-                    {{ message }}
-                </div>
-            {% endfor %}
-        {% endif %}
-
-        <form method="POST">
+{% extends "base.html" %}
+{% block title %}Create an account | BookLoop{% endblock %}
+{% block content %}
+<div class="bl-split">
+    <div class="bl-split-form"><div class="bl-stack" style="max-width: 540px">
+        <h1>Get your card</h1>
+        {% for error in form.non_field_errors %}<div class="bl-note bl-note-bad" role="alert">{{ error }}</div>{% endfor %}
+        <form method="post" class="bl-stack" data-join>
             {% csrf_token %}
-
-            {% if form.non_field_errors %}
-                <div class="alert alert-danger">
-                    {{ form.non_field_errors }}
-                </div>
-            {% endif %}
-
-            {% for field in form %}
-                <div class="mb-3">
-
-                    <label for="{{ field.id_for_label }}" class="form-label">
-                        {{ field.label }}
-                    </label>
-
-                    {{ field }}
-
-                    {% if field.help_text %}
-                        <div class="form-text">
-                            {{ field.help_text }}
-                        </div>
-                    {% endif %}
-
-                    {% for error in field.errors %}
-                        <div class="text-danger small">
-                            {{ error }}
-                        </div>
-                    {% endfor %}
-
-                </div>
-            {% endfor %}
-
-            <button type="submit" class="btn btn-primary w-100">
-                Create Account
-            </button>
+            <div class="bl-two">{% include "includes/field.html" with field=form.first_name label="First name" %}{% include "includes/field.html" with field=form.last_name label="Last name" %}</div>
+            {% include "includes/field.html" with field=form.university %}
+            {% include "includes/field.html" with field=form.email label="University email" %}
+            {% include "includes/field.html" with field=form.student_index %}
+            {% include "includes/field.html" with field=form.password1 %}
+            <div class="bl-strength" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+            {% include "includes/field.html" with field=form.password2 label="Repeat the password" %}
+            <button type="submit" class="bl-btn bl-btn-red bl-btn-big">Create my account</button>
         </form>
-
-        <div class="text-center mt-4">
-            <p class="mb-0">
-                Already have an account?
-                <a href="{% url 'accounts:login' %}">Log in</a>
-            </p>
-        </div>
-
-    </div>
-
+        <p>Already have an account? <a href="{% url 'accounts:login' %}">Log in</a></p>
+    </div></div>
+    <div class="bl-split-side bl-card-side"><div class="bl-libcard" aria-hidden="true">
+        <header><strong>Library card</strong>{% include "includes/logo.html" %}</header>
+        <dl><div><dt>Name</dt><dd class="bl-big" data-card-name>Your name</dd></div><div><dt>University</dt><dd data-card-uni></dd></div><div><dt>Index</dt><dd data-card-index></dd></div><div><dt>Member since</dt><dd>{% now "F Y" %}</dd></div></dl>
+    </div></div>
 </div>
-
-</body>
-</html>
+{% endblock %}

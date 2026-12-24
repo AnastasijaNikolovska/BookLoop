@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block title %}Page not found | BookLoop{% endblock %}
+{% block content %}
+<section class="bl-band bl-sky bl-lost">
+    <div class="bl-wrap">
+        <h1>This book isn't on the shelf</h1>
+        <p class="bl-lead">It may have been sold or taken off sale, or the address has a typo.</p>
+        <a class="bl-btn bl-btn-red" href="{% url 'catalog:marketplace' %}">Browse books</a>
+        <div class="bl-lost-shelf" aria-hidden="true"><i></i><i></i><i></i><i></i><b></b><i></i><i></i><i></i><i></i><i></i></div>
+    </div>
+</section>
+{% endblock %}

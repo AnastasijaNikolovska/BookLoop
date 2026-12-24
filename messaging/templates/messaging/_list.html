@@ -1,0 +1,11 @@
+{% load bookloop %}
+<section class="bl-chat-list" aria-label="Conversations">
+    <h1>Messages</h1>
+    {% for chat in conversations %}
+    <a class="bl-chat-link" href="{% url 'messaging:conversation_detail' chat.id %}" {% if chat.id == conversation.id %}aria-current="true"{% endif %}>
+        <span class="bl-thumb">{% cover chat.listing.book small=True %}</span>
+        <span><strong>{% if chat.buyer_id == user.id %}{{ chat.listing.seller|person }}{% else %}{{ chat.buyer|person }}{% endif %}</strong><span class="bl-cut">{{ chat.listing.book.title }}</span><span class="bl-cut"{% if chat.unread_count %} style="font-weight: 800"{% endif %}>{% if chat.latest_message_text %}{% if chat.latest_message_sender_id == user.id %}You: {% endif %}{{ chat.latest_message_text }}{% else %}No messages yet{% endif %}</span></span>
+        {% if chat.unread_count %}<span class="bl-badge" aria-label="{{ chat.unread_count }} unread">{{ chat.unread_count }}</span>{% endif %}
+    </a>
+    {% empty %}<p>Your conversations with other students appear here.</p>{% endfor %}
+</section>

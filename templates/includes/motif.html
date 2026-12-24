@@ -1,0 +1,9 @@
+{% if motif == "arcs" %}<g stroke="currentColor" stroke-width="22"><circle cx="300" cy="400" r="60"/><circle cx="300" cy="400" r="112"/><circle cx="300" cy="400" r="164"/><circle cx="300" cy="400" r="216"/></g>
+{% elif motif == "blocks" %}<path fill="currentColor" d="M40 340h50v60H40zM100 280h50v120h-50zM160 310h50v90h-50zM220 200h50v200h-50z"/>
+{% elif motif == "cells" %}<path stroke="currentColor" stroke-width="14" d="M150 210l64 37v74l-64 37-64-37v-74zM214 247l64-37M214 321l64 37M86 321l-64 37"/><circle cx="150" cy="284" r="24" fill="currentColor"/>
+{% elif motif == "waves" %}<path stroke="currentColor" stroke-width="16" d="M-10 250q40-50 80 0t80 0 80 0 80 0M-10 300q40-50 80 0t80 0 80 0 80 0M-10 350q40-50 80 0t80 0 80 0 80 0"/>
+{% elif motif == "grid" %}<path fill="currentColor" d="M30 230h50v50H30zM140 230h50v50h-50zM85 285h50v50H85zM195 285h50v50h-50zM30 340h50v50H30zM140 340h50v50h-50z"/>
+{% elif motif == "columns" %}<path fill="currentColor" d="M150 190l120 52H30zM44 254h30v100H44zM104 254h30v100h-30zM166 254h30v100h-30zM226 254h30v100h-30zM30 366h240v18H30z"/>
+{% elif motif == "quotes" %}<path fill="currentColor" d="M40 370V300c0-50 26-82 80-92v36c-22 6-32 20-32 40h32v86zM160 370V300c0-50 26-82 80-92v36c-22 6-32 20-32 40h32v86z"/>
+{% elif motif == "shapes" %}<g fill="currentColor"><circle cx="90" cy="330" r="50"/><path d="M160 280h100v100H160zM210 176l54 90H156z"/></g>
+{% else %}<g fill="currentColor"><circle cx="60" cy="240" r="16"/><circle cx="120" cy="240" r="10"/><circle cx="180" cy="240" r="20"/><circle cx="240" cy="240" r="8"/><circle cx="60" cy="300" r="9"/><circle cx="120" cy="300" r="21"/><circle cx="180" cy="300" r="12"/><circle cx="240" cy="300" r="18"/><circle cx="60" cy="360" r="20"/><circle cx="120" cy="360" r="8"/><circle cx="180" cy="360" r="17"/><circle cx="240" cy="360" r="11"/></g>{% endif %}

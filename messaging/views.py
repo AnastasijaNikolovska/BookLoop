@@ -9,21 +9,19 @@ from .forms import MessageForm
 from .models import Conversation, Message
 
 
-@login_required
-def conversation_list(request):
+def _conversations_for(user):
+    """All conversations of this student, newest first."""
     latest_message = Message.objects.filter(
         conversation=OuterRef("pk")
     ).order_by("-sent_at")
 
-    conversations = (
+    return (
         Conversation.objects
-        .filter(
-            Q(buyer=request.user) |
-            Q(listing__seller=request.user)
-        )
+        .filter(Q(buyer=user) | Q(listing__seller=user))
         .select_related(
             "listing",
             "listing__book",
+            "listing__book__category",
             "buyer",
             "listing__seller",
         )
@@ -37,18 +35,21 @@ def conversation_list(request):
             unread_count=Count(
                 "messages",
                 filter=(
-                    Q(messages__is_read=False) &
-                    ~Q(messages__sender=request.user)
+                    Q(messages__is_read=False)
+                    & ~Q(messages__sender=user)
                 ),
             ),
         )
         .order_by("-last_message_at")
     )
 
+
+@login_required
+def conversation_list(request):
     return render(
         request,
         "messaging/conversation_list.html",
-        {"conversations": conversations},
+        {"conversations": _conversations_for(request.user)},
     )
 
 
@@ -135,6 +136,7 @@ def conversation_detail(request, conversation_id):
         "messaging/conversation_detail.html",
         {
             "conversation": conversation,
+            "conversations": _conversations_for(request.user),
             "conversation_messages": conversation_messages,
             "form": form,
         },

@@ -1,0 +1,1 @@
+<form method="post" action="{% url 'orders:cancel_order' order.id %}">{% csrf_token %}<div class="bl-field"><label for="reason">Reason <span class="bl-muted">(optional)</span></label><input name="reason" id="reason" maxlength="500"></div><button class="bl-btn bl-btn-line" type="submit">{{ button }}</button></form>
