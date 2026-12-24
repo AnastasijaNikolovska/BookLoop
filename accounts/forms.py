@@ -1,3 +1,4 @@
+import re
 from django import forms
 from django.contrib.auth.forms import UserCreationForm
 
@@ -69,6 +70,35 @@ class StudentRegistrationForm(UserCreationForm):
             user.save()
 
         return user
+
+class ProfileForm(forms.ModelForm):
+    class Meta:
+        model = User
+        fields = [
+            "first_name",
+            "last_name",
+            "phone_number",
+            "share_phone_after_confirmation",
+        ]
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["first_name"].required = True
+        self.fields["last_name"].required = True
+
+    def clean_phone_number(self):
+        phone = self.cleaned_data["phone_number"].strip()
+
+        if phone and not re.fullmatch(r"\+?[0-9][0-9 /()-]{5,18}", phone):
+            raise forms.ValidationError(
+                "Enter a phone number, for example +389 70 123 456."
+            )
+
+        return phone
+
+
+class ResendVerificationForm(forms.Form):
+    email = forms.EmailField(label="University email")
 
 class ReportForm(forms.ModelForm):
 

@@ -10,13 +10,34 @@
 <div class="bl-wrap bl-page bl-cols">
     <section>
         <h2 style="margin-bottom: 20px">Your details</h2>
-        <dl class="bl-facts"><dt>Email</dt><dd>{{ user.email }}</dd><dt>University</dt><dd>{{ user.university.name|default:"Not set" }}</dd><dt>Student index</dt><dd>{{ user.student_index|default:"Not set" }}</dd><dt>Member since</dt><dd>{{ user.date_joined|date:"F Y" }}</dd></dl>
-        <div class="bl-row" style="margin-top: 28px"><a class="bl-btn bl-btn-dark" href="{% url 'catalog:my_listings' %}">My listings</a><a class="bl-btn bl-btn-line" href="{% url 'orders:order_list' %}">My orders</a></div>
+        <form method="post" class="bl-stack">
+            {% csrf_token %}
+            <div class="bl-two">{% include "includes/field.html" with field=form.first_name label="First name" %}{% include "includes/field.html" with field=form.last_name label="Last name" %}</div>
+            {% include "includes/field.html" with field=form.phone_number label="Phone number" %}
+            <label class="bl-row" style="flex-wrap: nowrap">{{ form.share_phone_after_confirmation }}<span>Show my phone number to the other student after an order is confirmed</span></label>
+            <div><button type="submit" class="bl-btn bl-btn-red">Save changes</button></div>
+        </form>
+        <dl class="bl-facts bl-ruled" style="margin-top: 32px"><dt>Email</dt><dd>{{ user.email }}</dd><dt>University</dt><dd>{{ user.university.name|default:"Not set" }}</dd><dt>Student index</dt><dd>{{ user.student_index|default:"Not set" }}</dd><dt>Member since</dt><dd>{{ user.date_joined|date:"F Y" }}</dd></dl>
     </section>
-    <section class="bl-stack" style="gap: 12px">
-        <h3>Delete account</h3>
-        <p>Open orders are cancelled and your personal details are removed for good. Finished orders stay in the other student's history.</p>
-        <form method="post" action="{% url 'accounts:delete_account' %}" data-confirm="Delete your account for good? This cannot be undone.">{% csrf_token %}<button type="submit" class="bl-btn bl-btn-line" style="border-color: var(--tomato-ink); color: var(--tomato-ink); background: #fff">Delete my account</button></form>
-    </section>
+    <div class="bl-stack" style="gap: 40px">
+        <section>
+            <h3 style="margin-bottom: 12px">Password</h3>
+            <a class="bl-btn bl-btn-line" href="{% url 'accounts:password_change' %}">Change password</a>
+        </section>
+        <section>
+            <h3 style="margin-bottom: 8px">Blocked students</h3>
+            <p>You can't message or buy from each other. To block someone, open your conversation with them.</p>
+            {% for item in blocks %}
+            <div class="bl-row" style="justify-content: space-between; padding: 10px 0; border-bottom: 1px solid var(--line)"><strong>{{ item.blocked|person }}</strong><form method="post" action="{% url 'accounts:unblock' item.blocked_id %}">{% csrf_token %}<button type="submit" class="bl-btn bl-btn-line bl-btn-sm">Unblock</button></form></div>
+            {% empty %}
+            <p style="margin-top: 10px"><strong>You haven't blocked anyone.</strong></p>
+            {% endfor %}
+        </section>
+        <section class="bl-stack bl-ruled" style="gap: 12px">
+            <h3>Delete account</h3>
+            <p>Open orders are cancelled and your personal details are removed for good. Finished orders stay in the other student's history.</p>
+            <form method="post" action="{% url 'accounts:delete_account' %}" data-confirm="Delete your account for good? This cannot be undone.">{% csrf_token %}<button type="submit" class="bl-btn bl-btn-line" style="border-color: var(--tomato-ink); color: var(--tomato-ink); background: #fff">Delete my account</button></form>
+        </section>
+    </div>
 </div>
 {% endblock %}

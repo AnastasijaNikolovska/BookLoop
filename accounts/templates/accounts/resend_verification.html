@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}New verification email | BookLoop{% endblock %}
+{% block content %}
+<div class="bl-wrap bl-page"><div class="bl-stack" style="max-width: 560px">
+    <h1>Get a new link</h1>
+    <p class="bl-lead">A verification link works for 24 hours. Type your university email and we will send you a new one.</p>
+    <form method="post" class="bl-stack">
+        {% csrf_token %}
+        {% include "includes/field.html" with field=form.email label="University email" %}
+        <button type="submit" class="bl-btn bl-btn-red bl-btn-big">Send a new link</button>
+    </form>
+    <p><a href="{% url 'accounts:login' %}">Back to log in</a></p>
+</div></div>
+{% endblock %}

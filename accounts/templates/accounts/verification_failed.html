@@ -4,6 +4,6 @@
 <div class="bl-wrap bl-page bl-stack">
     <h1>This link doesn't work any more</h1>
     <p class="bl-lead">A verification link works once and for 24 hours. If you have already opened it, your account is ready and you can log in.</p>
-    <div class="bl-row"><a class="bl-btn bl-btn-red" href="{% url 'accounts:login' %}">Log in</a><a class="bl-btn bl-btn-line" href="{% url 'accounts:register' %}">Create an account</a></div>
+    <div class="bl-row"><a class="bl-btn bl-btn-red" href="{% url 'accounts:login' %}">Log in</a><a class="bl-btn bl-btn-line" href="{% url 'accounts:resend_verification' %}">Send a new link</a></div>
 </div>
 {% endblock %}

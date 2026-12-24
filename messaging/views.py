@@ -5,6 +5,7 @@ from django.db.models import Count, OuterRef, Q, Subquery
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
 
+from accounts.models import StudentBlock
 from catalog.models import Listing
 from . import services
 from .forms import MessageForm
@@ -121,11 +122,16 @@ def conversation_detail(request, conversation_id):
         "sender"
     ).all()
 
+    is_buyer = conversation.buyer_id == request.user.pk
+    other = conversation.seller if is_buyer else conversation.buyer
+
     return render(
         request,
         "messaging/conversation_detail.html",
         {
             "conversation": conversation,
+            "other": other,
+            "is_blocked": StudentBlock.exists_between(request.user, other),
             "conversations": _conversations_for(request.user),
             "conversation_messages": conversation_messages,
             "form": form,

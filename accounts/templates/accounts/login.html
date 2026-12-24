@@ -12,6 +12,8 @@
             <div class="bl-field"><label for="id_password">Password</label><input type="password" name="password" id="id_password" autocomplete="current-password" required></div>
             <button type="submit" class="bl-btn bl-btn-red bl-btn-big">Log in</button>
         </form>
+            <p><a href="{% url 'accounts:password_reset' %}">Forgot your password?</a></p>
+        <p>No verification email? <a href="{% url 'accounts:resend_verification' %}">Send it again</a></p>
         <p>New here? <a href="{% url 'accounts:register' %}">Create an account</a></p>
     </div></div>
     <div class="bl-split-side bl-card-side"><div class="bl-libcard" aria-hidden="true">

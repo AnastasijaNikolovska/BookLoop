@@ -2,21 +2,55 @@
 {% load bookloop %}
 {% block title %}Messages | BookLoop{% endblock %}
 {% block content %}
-{% with listing=conversation.listing %}
-<div class="bl-chat bl-chat-open">{% include "messaging/_list.html" %}
-    <section class="bl-chat-main" aria-label="Conversation">
-        <div class="bl-chat-head">
-            <div style="min-width: 0"><strong style="font-size: 22px">{% if conversation.buyer_id == user.id %}{{ listing.seller|person }}{% else %}{{ conversation.buyer|person }}{% endif %}</strong><br><span style="overflow-wrap: anywhere">About {{ listing.book.title }}, {{ listing.price|euro }}{% if listing.status != "AVAILABLE" %} ({{ listing.get_status_display|lower }}){% endif %}</span></div>
-            <div class="bl-row"><a class="bl-btn bl-btn-line bl-btn-sm d-lg-none" href="{% url 'messaging:conversation_list' %}">All messages</a>{% if listing.status == "AVAILABLE" or listing.seller_id == user.id %}<a class="bl-btn bl-btn-dark bl-btn-sm" href="{% url 'catalog:listing_detail' listing.id %}">See the book</a>{% endif %}</div>
+    {% with listing=conversation.listing %}
+        <div class="bl-chat bl-chat-open">{% include "messaging/_list.html" %}
+            <section class="bl-chat-main" aria-label="Conversation">
+                <div class="bl-chat-head">
+                    <div style="min-width: 0"><strong style="font-size: 22px">
+                        {% if conversation.buyer_id == user.id %}{{ listing.seller|person }}{% else %}
+                            {{ conversation.buyer|person }}{% endif %}</strong><br><span
+                            style="overflow-wrap: anywhere">About {{ listing.book.title }}, {{ listing.price|euro }}
+                            {% if listing.status != "AVAILABLE" %} ({{ listing.get_status_display|lower }}
+                                ){% endif %}</span></div>
+                    <div class="bl-row">{% if not is_blocked %}
+                        <form method="post" action="{% url 'accounts:block' other.id %}"
+                              data-confirm="Block this student? You won't be able to message or buy from each other.">{% csrf_token %}
+                            <button class="bl-link" type="submit">Block</button>
+                        </form>{% endif %}<a class="bl-btn bl-btn-line bl-btn-sm d-lg-none"
+                                             href="{% url 'messaging:conversation_list' %}">All messages</a>
+                        {% if listing.status == "AVAILABLE" or listing.seller_id == user.id %}
+                            <a class="bl-btn bl-btn-dark bl-btn-sm"
+                               href="{% url 'catalog:listing_detail' listing.id %}">See the book</a>{% endif %}</div>
+                </div>
+                <div class="bl-chat-log" data-log role="log" aria-label="Messages" tabindex="0">
+                    {% for message in conversation_messages %}
+                        <div class="bl-bubble{% if message.sender_id == user.id %} bl-bubble-me{% endif %}"><span
+                                class="visually-hidden">{% if message.sender_id == user.id %}You{% else %}
+                            {{ message.sender|person }}{% endif %}:</span>
+                            <p>{{ message.text }}</p>
+                            <time datetime="{{ message.sent_at|date:'c' }}">{{ message.sent_at|date:"j M, H:i" }}
+                                    {% if message.sender_id == user.id and message.is_read %}, seen{% endif %}</time>
+                        </div>
+                    {% empty %}
+                        <p class="bl-muted" style="text-align: center">No messages yet. Say hello and ask about the
+                            book.</p>{% endfor %}
+                </div>
+                {% if is_blocked %}
+                    <div class="bl-chat-form">
+                        <div class="bl-note bl-note-bad">Messaging is not possible between you and this student.</div>
+                    </div>
+                {% else %}
+                    <div class="bl-chat-form">
+                        <form method="post" data-chat>{% csrf_token %}
+                            <div class="bl-field"><label class="visually-hidden" for="{{ form.text.id_for_label }}">Write
+                                a message</label>{{ form.text }}{% for error in form.text.errors %}
+                                <div class="bl-error">{{ error }}</div>{% endfor %}</div>
+                            <button class="bl-btn bl-btn-dark" type="submit">Send</button>
+                        </form>
+                    </div>
+                {% endif %}
+            </section>
         </div>
-        <div class="bl-chat-log" data-log role="log" aria-label="Messages" tabindex="0">
-            {% for message in conversation_messages %}
-            <div class="bl-bubble{% if message.sender_id == user.id %} bl-bubble-me{% endif %}"><span class="visually-hidden">{% if message.sender_id == user.id %}You{% else %}{{ message.sender|person }}{% endif %}:</span><p>{{ message.text }}</p><time datetime="{{ message.sent_at|date:'c' }}">{{ message.sent_at|date:"j M, H:i" }}{% if message.sender_id == user.id and message.is_read %}, seen{% endif %}</time></div>
-            {% empty %}<p class="bl-muted" style="text-align: center">No messages yet. Say hello and ask about the book.</p>{% endfor %}
-        </div>
-        <div class="bl-chat-form"><form method="post" data-chat>{% csrf_token %}<div class="bl-field"><label class="visually-hidden" for="{{ form.text.id_for_label }}">Write a message</label>{{ form.text }}{% for error in form.text.errors %}<div class="bl-error">{{ error }}</div>{% endfor %}</div><button class="bl-btn bl-btn-dark" type="submit">Send</button></form></div>
-    </section>
-</div>
-{% endwith %}
+    {% endwith %}
 {% endblock %}
 {% block footer %}{% endblock %}

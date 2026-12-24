@@ -2,63 +2,132 @@
 {% load bookloop %}
 {% block title %}Order {{ order.id }} | BookLoop{% endblock %}
 {% block content %}
-{% with step=order|order_step %}
-<section class="bl-band bl-sky" style="padding-block: 44px"><div class="bl-wrap">
-    <div class="bl-between"><h1 style="font-size: clamp(48px, 6vw, 76px)">{% if order.status == "PENDING" %}{% if is_seller %}New request from {{ order.buyer.first_name|default:"a student" }}{% else %}Waiting for {{ order.seller.first_name|default:"the seller" }}{% endif %}{% else %}Order {{ order.get_status_display|lower }}{% endif %}</h1>
-        {% if order.status == "PENDING" and not is_expired %}<div class="bl-timer" role="timer"><strong data-deadline="{{ order.expires_at|date:'c' }}">{{ order.expires_at|timeuntil }}</strong>left to confirm</div>{% endif %}</div>
-    <div class="bl-track">
-        <div class="bl-track-line"><i style="width: {% if step == 1 %}3%{% elif step == 2 %}27%{% elif step == 3 %}52%{% elif step == 4 %}78%{% else %}0{% endif %}"></i></div>
-        <ol>
-            {% include "orders/_step.html" with done=True name="Requested" when=order.order_date %}
-            {% include "orders/_step.html" with done=order.confirmed_at name="Confirmed" when=order.confirmed_at later="By the seller" %}
-            {% include "orders/_step.html" with done=order.completed_at name="Handed over" when=order.completed_at later="Meet on campus" %}
-            {% include "orders/_step.html" with done=review name="Reviewed" when=review.created_at later="By the buyer" %}
-        </ol>
-    </div>
-</div></section>
-<div class="bl-wrap bl-page bl-cols" style="padding-top: 44px">
-    <section>
-        <h2 style="font-size: 40px">Books in this order</h2>
-        {% for item in items %}
-        <div class="bl-item"><div class="bl-item-cover">{% cover item.listing.book small=True %}{% if order.status == "COMPLETED" %}<span class="bl-stamp">Sold</span>{% endif %}</div>
-            <div style="min-width: 0"><strong style="font-size: 24px; line-height: 1.15; overflow-wrap: anywhere">{{ item.listing.book.title }}</strong><br>{{ item.listing.get_book_condition_display }}<br><strong style="font-size: 28px">{{ item.price_at_purchase|euro }}</strong></div></div>
-        {% endfor %}
-        <div class="bl-ruled" style="margin-top: 14px"><dl class="bl-facts">
-            <dt>Total</dt><dd>{{ order.total_amount|euro }}</dd>
-            <dt>Buyer</dt><dd>{{ order.buyer|person }}{% if is_buyer %} (you){% endif %}</dd>
-            <dt>Seller</dt><dd>{{ order.seller|person }}{% if is_seller %} (you){% endif %}{% if seller_rating.review_count %}, {{ seller_rating.average_rating }} from {{ seller_rating.review_count }} review{{ seller_rating.review_count|pluralize }}{% endif %}</dd>
-            <dt>Order number</dt><dd>{{ order.id }}</dd>
-        </dl></div>
-        {% if review %}
-        <div class="bl-ruled" style="margin-top: 24px"><h3>Review</h3><span class="bl-rated" role="img" aria-label="{{ review.rating }} out of 5">{% for n in "12345" %}{% if forloop.counter <= review.rating %}{% include "includes/star.html" with on=True size=28 %}{% else %}{% include "includes/star.html" with on=False size=28 %}{% endif %}{% endfor %}</span>{% if review.comment %}<p style="white-space: pre-line; overflow-wrap: anywhere">{{ review.comment }}</p>{% endif %}</div>
-        {% endif %}
-    </section>
-    <aside class="bl-stack">
-        {% if order.status == "PENDING" and is_expired %}
-        <div class="bl-panel" style="background: var(--pink)"><strong>The 48 hours are over</strong><span>This request was not confirmed in time, so it can't be confirmed any more.</span>{% include "orders/_cancel.html" with button="Cancel and release the book" %}</div>
-        {% elif order.status == "PENDING" and is_seller %}
-        <div class="bl-panel"><strong>{{ order.buyer.first_name|default:"A student" }} wants to buy your book</strong><span>Confirm, then agree on a time to meet. If you don't answer in time, the request can no longer be confirmed.</span>
-            <form method="post" action="{% url 'orders:confirm_order' order.id %}">{% csrf_token %}<button class="bl-btn bl-btn-red" type="submit">Confirm order</button></form>
-            <details><summary>Decline this order</summary>{% include "orders/_cancel.html" with button="Decline order" %}</details></div>
-        {% elif order.status == "PENDING" %}
-        <div class="bl-panel"><strong>The book is reserved for you</strong><span>{{ order.seller.first_name|default:"The seller" }} has 48 hours to confirm. You pay when you meet.</span><details><summary>Cancel this order</summary>{% include "orders/_cancel.html" with button="Cancel order" %}</details></div>
-        {% elif order.status == "CONFIRMED" %}
-        <div class="bl-panel"><strong>Meet and hand over the book</strong><span>Mark the order as completed after you have met and everything is fine.</span>
-            <form method="post" action="{% url 'orders:complete_order' order.id %}" data-confirm="Has the book been handed over and paid for?">{% csrf_token %}<button class="bl-btn bl-btn-red" type="submit">Mark as completed</button></form>
-            <details><summary>Cancel this order</summary>{% include "orders/_cancel.html" with button="Cancel order" %}</details></div>
-        {% elif order.status == "COMPLETED" and is_buyer and not review %}
-        <div class="bl-panel"><strong>How was {{ order.seller.first_name|default:"the seller" }}?</strong>
-            <form method="post" action="{% url 'orders:create_review' order.id %}">{% csrf_token %}
-                <fieldset class="bl-stars"><legend class="visually-hidden">Rating</legend>{% for n in "54321" %}<input type="radio" name="rating" id="star{{ n }}" value="{{ n }}" required><label for="star{{ n }}"><span class="visually-hidden">{{ n }} out of 5</span>{% include "includes/star.html" with size=46 %}</label>{% endfor %}</fieldset>
-                <div class="bl-field"><label for="comment">Comment <span class="bl-muted">(optional)</span></label><textarea name="comment" id="comment" rows="3"></textarea></div>
-                <button class="bl-btn bl-btn-red" type="submit">Send review</button></form></div>
-        {% elif order.status == "COMPLETED" %}
-        <div class="bl-panel"><strong>This book found its next reader</strong><span>{% if review %}The buyer has left a review.{% else %}The buyer can still leave a review.{% endif %}</span></div>
-        {% elif order.status == "CANCELLED" %}
-        <div class="bl-panel" style="background: var(--pink)"><strong>This order was cancelled</strong><span>{{ order.cancelled_at|date:"j F Y, H:i" }}{% if order.cancelled_by %} by {{ order.cancelled_by|person }}{% endif %}</span>{% if order.cancellation_reason %}<span style="overflow-wrap: anywhere">{{ order.cancellation_reason }}</span>{% endif %}{% if is_buyer %}<a class="bl-btn bl-btn-dark" href="{% url 'catalog:marketplace' %}">Find another copy</a>{% endif %}</div>
-        {% endif %}
-        <a href="{% url 'orders:order_list' %}">Back to all orders</a>
-    </aside>
-</div>
-{% endwith %}
+    {% with step=order|order_step %}
+        <section class="bl-band bl-sky" style="padding-block: 44px">
+            <div class="bl-wrap">
+                <div class="bl-between"><h1 style="font-size: clamp(48px, 6vw, 76px)">
+                    {% if order.status == "PENDING" %}{% if is_seller %}New request from
+                        {{ order.buyer.first_name|default:"a student" }}{% else %}Waiting for
+                        {{ order.seller.first_name|default:"the seller" }}{% endif %}{% else %}Order
+                        {{ order.get_status_display|lower }}{% endif %}</h1>
+                    {% if order.status == "PENDING" and not is_expired %}
+                        <div class="bl-timer" role="timer"><strong
+                                data-deadline="{{ order.expires_at|date:'c' }}">{{ order.expires_at|timeuntil }}</strong>left
+                            to confirm
+                        </div>{% endif %}</div>
+                <div class="bl-track">
+                    <div class="bl-track-line"><i
+                            style="width: {% if step == 1 %}3%{% elif step == 2 %}27%{% elif step == 3 %}52%{% elif step == 4 %}78%{% else %}0{% endif %}"></i>
+                    </div>
+                    <ol>
+                        {% include "orders/_step.html" with done=True name="Requested" when=order.order_date %}
+                        {% include "orders/_step.html" with done=order.confirmed_at name="Confirmed" when=order.confirmed_at later="By the seller" %}
+                        {% include "orders/_step.html" with done=order.completed_at name="Handed over" when=order.completed_at later="Meet on campus" %}
+                        {% include "orders/_step.html" with done=review name="Reviewed" when=review.created_at later="By the buyer" %}
+                    </ol>
+                </div>
+            </div>
+        </section>
+        <div class="bl-wrap bl-page bl-cols" style="padding-top: 44px">
+            <section>
+                <h2 style="font-size: 40px">Books in this order</h2>
+                {% for item in items %}
+                    <div class="bl-item">
+                        <div class="bl-item-cover">
+                            {% cover item.listing.book small=True %}{% if order.status == "COMPLETED" %}
+                                <span class="bl-stamp">Sold</span>{% endif %}</div>
+                        <div style="min-width: 0"><strong
+                                style="font-size: 24px; line-height: 1.15; overflow-wrap: anywhere">{{ item.listing.book.title }}</strong><br>{{ item.listing.get_book_condition_display }}<br><strong
+                                style="font-size: 28px">{{ item.price_at_purchase|euro }}</strong></div>
+                    </div>
+                {% endfor %}
+                <div class="bl-ruled" style="margin-top: 14px">
+                    <dl class="bl-facts">
+                        <dt>Total</dt>
+                        <dd>{{ order.total_amount|euro }}</dd>
+                        <dt>Buyer</dt>
+                        <dd>{{ order.buyer|person }}{% if is_buyer %} (you){% endif %}</dd>
+                        <dt>Seller</dt>
+                        <dd>{{ order.seller|person }}{% if is_seller %} (you){% endif %}
+                        {% if seller_rating.review_count %}, {{ seller_rating.average_rating }} from
+                            {{ seller_rating.review_count }} review
+                            {{ seller_rating.review_count|pluralize }}{% endif %}</dd>
+                        {% if order.status == "CONFIRMED" %}{% if is_buyer %}{% with other=order.seller %}
+                            {% include "orders/_phone.html" %}{% endwith %}{% else %}{% with other=order.buyer %}
+                            {% include "orders/_phone.html" %}{% endwith %}{% endif %}{% endif %}
+                        <dt>Order number</dt>
+                        <dd>{{ order.id }}</dd>
+                    </dl>
+                </div>
+                {% if review %}
+                    <div class="bl-ruled" style="margin-top: 24px"><h3>Review</h3><span class="bl-rated" role="img"
+                                                                                        aria-label="{{ review.rating }} out of 5">{% for n in "12345" %}
+                        {% if forloop.counter <= review.rating %}{% include "includes/star.html" with on=True size=28 %}
+                        {% else %}{% include "includes/star.html" with on=False size=28 %}{% endif %}{% endfor %}</span>
+                        {% if review.comment %}
+                            <p style="white-space: pre-line; overflow-wrap: anywhere">{{ review.comment }}</p>{% endif %}
+                    </div>
+                {% endif %}
+            </section>
+            <aside class="bl-stack">
+                {% if order.status == "PENDING" and is_expired %}
+                    <div class="bl-panel" style="background: var(--pink)"><strong>The 48 hours are over</strong><span>This request was not confirmed in time, so it can't be confirmed any more.</span>{% include "orders/_cancel.html" with button="Cancel and release the book" %}
+                    </div>
+                {% elif order.status == "PENDING" and is_seller %}
+                    <div class="bl-panel"><strong>{{ order.buyer.first_name|default:"A student" }} wants to buy your
+                        book</strong><span>Confirm, then agree on a time to meet. If you don't answer in time, the request can no longer be confirmed.</span>
+                        <form method="post" action="{% url 'orders:confirm_order' order.id %}">{% csrf_token %}
+                            <button class="bl-btn bl-btn-red" type="submit">Confirm order</button>
+                        </form>
+                        <details>
+                            <summary>Decline this order</summary>
+                            {% include "orders/_cancel.html" with button="Decline order" %}</details>
+                    </div>
+                {% elif order.status == "PENDING" %}
+                    <div class="bl-panel"><strong>The book is reserved for
+                        you</strong><span>{{ order.seller.first_name|default:"The seller" }} has 48 hours to confirm. You pay when you meet.</span>
+                        <details>
+                            <summary>Cancel this order</summary>
+                            {% include "orders/_cancel.html" with button="Cancel order" %}</details>
+                    </div>
+                {% elif order.status == "CONFIRMED" %}
+                    <div class="bl-panel"><strong>Meet and hand over the book</strong><span>Mark the order as completed after you have met and everything is fine.</span>
+                        <form method="post" action="{% url 'orders:complete_order' order.id %}"
+                              data-confirm="Has the book been handed over and paid for?">{% csrf_token %}
+                            <button class="bl-btn bl-btn-red" type="submit">Mark as completed</button>
+                        </form>
+                        <details>
+                            <summary>Cancel this order</summary>
+                            {% include "orders/_cancel.html" with button="Cancel order" %}</details>
+                    </div>
+                {% elif order.status == "COMPLETED" and is_buyer and not review %}
+                    <div class="bl-panel"><strong>How was {{ order.seller.first_name|default:"the seller" }}?</strong>
+                        <form method="post" action="{% url 'orders:create_review' order.id %}">{% csrf_token %}
+                            <fieldset class="bl-stars">
+                                <legend class="visually-hidden">Rating</legend>{% for n in "54321" %}
+                                <input type="radio" name="rating" id="star{{ n }}" value="{{ n }}" required>
+                                <label for="star{{ n }}"><span
+                                        class="visually-hidden">{{ n }} out of 5</span>{% include "includes/star.html" with size=46 %}
+                                </label>{% endfor %}</fieldset>
+                            <div class="bl-field"><label for="comment">Comment <span class="bl-muted">(optional)</span></label><textarea
+                                    name="comment" id="comment" rows="3"></textarea></div>
+                            <button class="bl-btn bl-btn-red" type="submit">Send review</button>
+                        </form>
+                    </div>
+                {% elif order.status == "COMPLETED" %}
+                    <div class="bl-panel"><strong>This book found its next reader</strong><span>{% if review %}The buyer
+                        has left a review.{% else %}The buyer can still leave a review.{% endif %}</span></div>
+                {% elif order.status == "CANCELLED" %}
+                    <div class="bl-panel" style="background: var(--pink)"><strong>This order was
+                        cancelled</strong><span>{{ order.cancelled_at|date:"j F Y, H:i" }}{% if order.cancelled_by %} by
+                        {{ order.cancelled_by|person }}{% endif %}</span>{% if order.cancellation_reason %}
+                        <span style="overflow-wrap: anywhere">{{ order.cancellation_reason }}</span>{% endif %}
+                        {% if is_buyer %}
+                            <a class="bl-btn bl-btn-dark" href="{% url 'catalog:marketplace' %}">Find another
+                                copy</a>{% endif %}</div>
+                {% endif %}
+                <a href="{% url 'orders:order_list' %}">Back to all orders</a>
+            </aside>
+        </div>
+    {% endwith %}
 {% endblock %}
