@@ -1,10 +1,12 @@
 from django.contrib import messages as django_messages
 from django.contrib.auth.decorators import login_required
+from django.core.exceptions import ValidationError
 from django.db.models import Count, OuterRef, Q, Subquery
 from django.shortcuts import get_object_or_404, redirect, render
-from django.utils import timezone
+from django.views.decorators.http import require_POST
 
 from catalog.models import Listing
+from . import services
 from .forms import MessageForm
 from .models import Conversation, Message
 
@@ -35,8 +37,8 @@ def _conversations_for(user):
             unread_count=Count(
                 "messages",
                 filter=(
-                    Q(messages__is_read=False)
-                    & ~Q(messages__sender=user)
+                        Q(messages__is_read=False)
+                        & ~Q(messages__sender=user)
                 ),
             ),
         )
@@ -54,28 +56,18 @@ def conversation_list(request):
 
 
 @login_required
+@require_POST
 def start_conversation(request, listing_id):
     listing = get_object_or_404(
-        Listing,
+        Listing.objects.select_related("seller"),
         pk=listing_id,
-        status="AVAILABLE",
     )
 
-    if listing.seller_id == request.user.id:
-        django_messages.error(
-            request,
-            "You cannot message yourself.",
-        )
-        return redirect(
-            "catalog:listing_detail",
-            listing_id=listing.id,
-
-        )
-
-    conversation, created = Conversation.objects.get_or_create(
-        listing=listing,
-        buyer=request.user,
-    )
+    try:
+        conversation = services.start_conversation(request.user, listing)
+    except ValidationError as error:
+        django_messages.error(request, " ".join(error.messages))
+        return redirect("catalog:marketplace")
 
     return redirect(
         "messaging:conversation_detail",
@@ -106,18 +98,16 @@ def conversation_detail(request, conversation_id):
         form = MessageForm(request.POST)
 
         if form.is_valid():
-            message = form.save(commit=False)
-            message.conversation = conversation
-            message.sender = request.user
-            message.save()
-
-            conversation.last_message_at = timezone.now()
-            conversation.save(update_fields=["last_message_at"])
-
-            return redirect(
-                "messaging:conversation_detail",
-                conversation_id=conversation.id,
-            )
+            try:
+                services.send_message(
+                    conversation, request.user, form.cleaned_data["text"],
+                )
+                return redirect(
+                    "messaging:conversation_detail",
+                    conversation_id=conversation.id,
+                )
+            except ValidationError as error:
+                form.add_error("text", error)
     else:
         form = MessageForm()
 

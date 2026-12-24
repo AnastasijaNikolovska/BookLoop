@@ -208,12 +208,18 @@ def listing_detail(request, listing_id):
         )
     )
 
+    # Everyone sees books that are on sale or reserved. Sold and removed
+    # books stay visible to the students who took part.
+    visible = Q(status__in=["AVAILABLE", "RESERVED"])
+
     if request.user.is_authenticated:
-        queryset = queryset.filter(
-            Q(status="AVAILABLE") | Q(seller=request.user)
+        visible |= (
+            Q(seller=request.user)
+            | Q(order_items__order__buyer=request.user)
+            | Q(conversations__buyer=request.user)
         )
-    else:
-        queryset = queryset.filter(status="AVAILABLE")
+
+    queryset = queryset.filter(visible).distinct()
 
     listing = get_object_or_404(queryset, pk=listing_id)
 
@@ -246,9 +252,10 @@ def my_listings(request):
     )
 
 @login_required
+@transaction.atomic
 def edit_listing(request, listing_id):
     listing = get_object_or_404(
-        Listing,
+        Listing.objects.select_for_update(),
         pk=listing_id,
         seller=request.user,
     )
@@ -291,9 +298,10 @@ def edit_listing(request, listing_id):
 
 @login_required
 @require_POST
+@transaction.atomic
 def mark_listing_as_sold(request, listing_id):
     listing = get_object_or_404(
-        Listing,
+        Listing.objects.select_for_update(),
         pk=listing_id,
         seller=request.user,
     )
@@ -311,9 +319,10 @@ def mark_listing_as_sold(request, listing_id):
 
 @login_required
 @require_POST
+@transaction.atomic
 def remove_listing(request, listing_id):
     listing = get_object_or_404(
-        Listing,
+        Listing.objects.select_for_update(),
         pk=listing_id,
         seller=request.user,
     )

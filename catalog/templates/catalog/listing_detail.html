@@ -2,55 +2,109 @@
 {% load bookloop %}
 {% block title %}{{ listing.book.title }} | BookLoop{% endblock %}
 {% block content %}
-<div class="bl-listing">
-    <section class="bl-listing-side" aria-label="Pictures">
-        <a href="{% url 'catalog:marketplace' %}">Back to all books</a>
-        <div class="bl-listing-cover"><div data-big>{% cover listing.book %}</div>
-            {% if listing.status == "RESERVED" or listing.status == "SOLD" %}<span class="bl-stamp" style="left: 12%; top: 40%">{{ listing.get_status_display }}</span>{% endif %}
-        </div>
-        {% if listing_images %}
-        <div class="bl-thumbs" role="group" aria-label="Photos of this copy">
-            <button type="button" data-photo aria-pressed="true" aria-label="Cover">{% cover listing.book %}</button>
-            {% for photo in listing_images %}<button type="button" data-photo aria-pressed="false" aria-label="Photo {{ forloop.counter }}"><img src="{{ photo.image.url }}" alt="Photo {{ forloop.counter }} of this copy"></button>{% endfor %}
-        </div>
-        {% endif %}
-    </section>
-    <section class="bl-listing-main"><div>
-        <div><h1 style="overflow-wrap: anywhere">{{ listing.book.title }}</h1>
-            <p style="margin-top: 10px; font-size: 21px">{{ listing.book.authors.all|join:", " }}{% if listing.book.edition %}{% if listing.book.authors.all %}, {% endif %}{{ listing.book.edition }}{% endif %}</p></div>
-        <div class="bl-row" style="align-items: flex-end; gap: 16px 44px"><span class="bl-price">{{ listing.price|euro }}</span>
-            <div role="img" aria-label="Condition: {{ listing.get_book_condition_display }}, {{ listing.book_condition|condition_level }} out of 5"><strong>{{ listing.get_book_condition_display }}</strong>
-            <div class="bl-meter">{% with level=listing.book_condition|condition_level %}{% for n in "12345" %}<i{% if forloop.counter <= level %} class="on"{% endif %}></i>{% endfor %}{% endwith %}</div></div></div>
-        {% if listing.description %}<p style="max-width: 58ch; white-space: pre-line; overflow-wrap: anywhere">{{ listing.description }}</p>{% endif %}
+    <div class="bl-listing">
+        <section class="bl-listing-side" aria-label="Pictures">
+            <a href="{% url 'catalog:marketplace' %}">Back to all books</a>
+            <div class="bl-listing-cover">
+                <div data-big>{% cover listing.book %}</div>
+                {% if listing.status == "RESERVED" or listing.status == "SOLD" %}<span class="bl-stamp"
+                                                                                       style="left: 12%; top: 40%">{{ listing.get_status_display }}</span>{% endif %}
+            </div>
+            {% if listing_images %}
+                <div class="bl-thumbs" role="group" aria-label="Photos of this copy">
+                    <button type="button" data-photo aria-pressed="true"
+                            aria-label="Cover">{% cover listing.book %}</button>
+                    {% for photo in listing_images %}
+                        <button type="button" data-photo aria-pressed="false" aria-label="Photo {{ forloop.counter }}">
+                            <img src="{{ photo.image.url }}" alt="Photo {{ forloop.counter }} of this copy">
+                        </button>{% endfor %}
+                </div>
+            {% endif %}
+        </section>
+        <section class="bl-listing-main">
+            <div>
+                <div><h1 style="overflow-wrap: anywhere">{{ listing.book.title }}</h1>
+                    <p style="margin-top: 10px; font-size: 21px">
+                        {{ listing.book.authors.all|join:", " }}{% if listing.book.edition %}
+                            {% if listing.book.authors.all %}, {% endif %}{{ listing.book.edition }}{% endif %}</p>
+                </div>
+                <div class="bl-row" style="align-items: flex-end; gap: 16px 44px"><span
+                        class="bl-price">{{ listing.price|euro }}</span>
+                    <div role="img"
+                         aria-label="Condition: {{ listing.get_book_condition_display }}, {{ listing.book_condition|condition_level }} out of 5">
+                        <strong>{{ listing.get_book_condition_display }}</strong>
+                        <div class="bl-meter">
+                            {% with level=listing.book_condition|condition_level %}{% for n in "12345" %}
+                                <i{% if forloop.counter <= level %} class="on"{% endif %}></i>{% endfor %}{% endwith %}
+                        </div>
+                    </div>
+                </div>
+                {% if listing.description %}
+                    <p style="max-width: 58ch; white-space: pre-line; overflow-wrap: anywhere">{{ listing.description }}</p>{% endif %}
 
-        {% if user.id == listing.seller_id %}
-        <div class="bl-note bl-row" style="justify-content: space-between"><strong>This is your listing</strong>{% if listing.status == "AVAILABLE" %}<a class="bl-btn bl-btn-dark bl-btn-sm" href="{% url 'catalog:edit_listing' listing.id %}">Edit listing</a>{% else %}<a class="bl-btn bl-btn-dark bl-btn-sm" href="{% url 'catalog:my_listings' %}">My listings</a>{% endif %}</div>
-        {% elif not user.is_authenticated %}
-        <div class="bl-stack" style="gap: 12px"><a class="bl-btn bl-btn-red bl-btn-big" href="{% url 'accounts:login' %}?next={{ request.path|urlencode }}">Log in to buy this book</a><span class="bl-muted">Only verified students can buy and send messages.</span></div>
-        {% elif not user.is_email_verified %}
-        <div class="bl-note bl-note-bad">Verify your email address before you buy or message sellers.</div>
-        {% else %}
-        <div class="bl-stack" style="gap: 12px">
-            <form method="post" action="{% url 'orders:place_order' %}">{% csrf_token %}<input type="hidden" name="listing_ids" value="{{ listing.id }}"><button type="submit" class="bl-btn bl-btn-red bl-btn-big w-100">Request to buy for {{ listing.price|euro }}</button></form>
-            <a class="bl-btn bl-btn-line" href="{% url 'messaging:start_conversation' listing.id %}">Message {{ listing.seller.first_name|default:"the seller" }}</a>
-            <span class="bl-muted">The book is reserved for you, and the seller has 48 hours to confirm. You pay when you meet.</span>
-        </div>
-        {% endif %}
+                {% if user.id == listing.seller_id %}
+                    <div class="bl-note bl-row" style="justify-content: space-between"><strong>This is your
+                        listing</strong>{% if listing.status == "AVAILABLE" %}
+                        <a class="bl-btn bl-btn-dark bl-btn-sm" href="{% url 'catalog:edit_listing' listing.id %}">Edit
+                            listing</a>{% else %}
+                        <a class="bl-btn bl-btn-dark bl-btn-sm" href="{% url 'catalog:my_listings' %}">My
+                            listings</a>{% endif %}</div>
+                {% elif listing.status != "AVAILABLE" %}
+                    <div class="bl-note bl-row" style="justify-content: space-between"><strong>
+                        {% if listing.status == "RESERVED" %}This book is reserved{% elif listing.status == "SOLD" %}
+                            This book is sold{% else %}This book is no longer on sale{% endif %}</strong><a
+                            class="bl-btn bl-btn-dark bl-btn-sm" href="{% url 'catalog:marketplace' %}">Find another
+                        book</a></div>
+                {% elif not user.is_authenticated %}
+                    <div class="bl-stack" style="gap: 12px"><a class="bl-btn bl-btn-red bl-btn-big"
+                                                               href="{% url 'accounts:login' %}?next={{ request.path|urlencode }}">Log
+                        in to buy this book</a><span
+                            class="bl-muted">Only verified students can buy and send messages.</span></div>
+                {% elif not user.is_email_verified %}
+                    <div class="bl-note bl-note-bad">Verify your email address before you buy or message sellers.</div>
+                {% else %}
+                    <div class="bl-stack" style="gap: 12px">
+                        <form method="post" action="{% url 'orders:place_order' %}">{% csrf_token %}<input type="hidden"
+                                                                                                           name="listing_ids"
+                                                                                                           value="{{ listing.id }}">
+                            <button type="submit" class="bl-btn bl-btn-red bl-btn-big w-100">Request to buy
+                                for {{ listing.price|euro }}</button>
+                        </form>
+                                    <form method="post" action="{% url 'messaging:start_conversation' listing.id %}">{% csrf_token %}<button type="submit" class="bl-btn bl-btn-line w-100">Message {{ listing.seller.first_name|default:"the seller" }}</button></form>
+                        <span class="bl-muted">The book is reserved for you, and the seller has 48 hours to confirm. You pay when you meet.</span>
+                    </div>
+                {% endif %}
 
-        <div class="bl-ruled bl-row" style="gap: 16px"><span class="bl-avatar" aria-hidden="true">{{ listing.seller|initials }}</span>
-            <div style="flex: 1 1 200px"><strong style="font-size: 20px">{{ listing.seller|person }}</strong><br>{% if seller_rating.review_count %}{{ seller_rating.average_rating }} from {{ seller_rating.review_count }} review{{ seller_rating.review_count|pluralize }}{% else %}No reviews yet{% endif %}</div>
-            {% if user.is_authenticated and user.id != listing.seller_id %}<a href="{% url 'accounts:create_report' listing.id %}">Report listing</a>{% endif %}</div>
+                <div class="bl-ruled bl-row" style="gap: 16px"><span class="bl-avatar"
+                                                                     aria-hidden="true">{{ listing.seller|initials }}</span>
+                    <div style="flex: 1 1 200px"><strong
+                            style="font-size: 20px">{{ listing.seller|person }}</strong><br>{% if seller_rating.review_count %}
+                        {{ seller_rating.average_rating }} from {{ seller_rating.review_count }} review
+                        {{ seller_rating.review_count|pluralize }}{% else %}No reviews yet{% endif %}</div>
+                    {% if user.is_authenticated and user.id != listing.seller_id %}
+                        <a href="{% url 'accounts:create_report' listing.id %}">Report listing</a>{% endif %}</div>
 
-        <div class="bl-ruled"><h3 style="margin-bottom: 14px">About the book</h3>
-            <dl class="bl-facts">
-                {% if listing.book.category %}<dt>Subject</dt><dd>{{ listing.book.category.name }}</dd>{% endif %}
-                {% if listing.book.publisher %}<dt>Publisher</dt><dd>{{ listing.book.publisher.name }}</dd>{% endif %}
-                {% if listing.book.publication_year %}<dt>Year</dt><dd>{{ listing.book.publication_year }}</dd>{% endif %}
-                {% if listing.book.isbn %}<dt>ISBN</dt><dd>{{ listing.book.isbn }}</dd>{% endif %}
-                <dt>Listed</dt><dd>{{ listing.created_at|date:"j F Y" }}</dd>
-            </dl>
-            {% if listing.book.description %}<p style="margin-top: 16px; white-space: pre-line; overflow-wrap: anywhere">{{ listing.book.description }}</p>{% endif %}
-        </div>
-    </div></section>
-</div>
+                <div class="bl-ruled"><h3 style="margin-bottom: 14px">About the book</h3>
+                    <dl class="bl-facts">
+                        {% if listing.book.category %}
+                            <dt>Subject</dt>
+                            <dd>{{ listing.book.category.name }}</dd>{% endif %}
+                        {% if listing.book.publisher %}
+                            <dt>Publisher</dt>
+                            <dd>{{ listing.book.publisher.name }}</dd>{% endif %}
+                        {% if listing.book.publication_year %}
+                            <dt>Year</dt>
+                            <dd>{{ listing.book.publication_year }}</dd>{% endif %}
+                        {% if listing.book.isbn %}
+                            <dt>ISBN</dt>
+                            <dd>{{ listing.book.isbn }}</dd>{% endif %}
+                        <dt>Listed</dt>
+                        <dd>{{ listing.created_at|date:"j F Y" }}</dd>
+                    </dl>
+                    {% if listing.book.description %}
+                        <p style="margin-top: 16px; white-space: pre-line; overflow-wrap: anywhere">{{ listing.book.description }}</p>{% endif %}
+                </div>
+            </div>
+        </section>
+    </div>
 {% endblock %}

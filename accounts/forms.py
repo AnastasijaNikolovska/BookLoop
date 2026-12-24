@@ -28,6 +28,12 @@ class StudentRegistrationForm(UserCreationForm):
             "student_index",
         ]
 
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        # Other students see this name, so it cannot be empty.
+        self.fields["first_name"].required = True
+        self.fields["last_name"].required = True
+
     def clean_email(self):
         email = self.cleaned_data["email"].strip().lower()
 

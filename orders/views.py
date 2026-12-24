@@ -30,7 +30,7 @@ def place_order(request):
 
     # Accept only positive integer IDs.
     if not raw_listing_ids or any(
-            not value.isdigit() or int(value) <= 0
+            not value.isdecimal() or int(value) <= 0
             for value in raw_listing_ids
     ):
         messages.error(request, "Please select valid listings.")
@@ -249,7 +249,7 @@ def create_review_view(request, order_id):
     comment = request.POST.get("comment", "").strip()
 
     try:
-        if not rating.isdigit():
+        if not rating.isdecimal():
             raise ValidationError("Please select a valid rating.")
 
         create_review(
