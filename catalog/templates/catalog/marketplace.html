@@ -2,32 +2,75 @@
 {% load bookloop %}
 {% block title %}Browse books | BookLoop{% endblock %}
 {% block content %}
-<section class="bl-band bl-marigold"><div class="bl-wrap bl-stack">
-    <div class="bl-between"><h1 style="font-size: clamp(52px, 6vw, 68px)">Browse books</h1>
-        <form class="bl-search" role="search" style="flex: 1 1 440px">
-            <input type="search" name="q" value="{{ search_query }}" placeholder="Title, author or ISBN" aria-label="Search books">
-            {% if selected_category %}<input type="hidden" name="category" value="{{ selected_category }}">{% endif %}
-            <button type="submit">Search</button>
-        </form>
+<div data-browse>
+<section class="bl-band bl-marigold"><div class="bl-wrap"><div class="bl-between">
+    <h1 style="font-size: clamp(52px, 6vw, 68px)">Browse books</h1>
+    <div class="bl-search" role="search" style="flex: 1 1 440px">
+        <input type="search" name="q" form="filters" value="{{ query }}" maxlength="200" placeholder="Title, author or ISBN" aria-label="Search books">
+        <button type="submit" form="filters">Search</button>
     </div>
-    <nav class="bl-row bl-scroll" style="gap: 8px" aria-label="Areas">
-        <a class="bl-chip" href="?{% if search_query %}q={{ search_query|urlencode }}{% endif %}" {% if not selected_area %}aria-current="true"{% endif %}>All subjects</a>
-        {% for area in areas %}<a class="bl-chip" href="?category={{ area.id }}{% if search_query %}&amp;q={{ search_query|urlencode }}{% endif %}" {% if area == selected_area %}aria-current="true"{% endif %}>{{ area.name }}</a>{% endfor %}
-    </nav>
-    {% if area_subjects %}
-    <nav class="bl-subrow" aria-label="Subjects in {{ selected_area.name }}">
-        {% for subject in area_subjects %}<a href="?category={{ subject.id }}{% if search_query %}&amp;q={{ search_query|urlencode }}{% endif %}" {% if selected_category == subject.id|stringformat:"s" %}aria-current="true"{% endif %}>{{ subject.name }} <span>{{ subject.book_count }}</span></a>{% endfor %}
-    </nav>
-    {% endif %}
-</div></section>
-<div class="bl-wrap bl-page">
-    {% if listings %}
-    <p style="margin-bottom: 24px; font-weight: 700; font-size: 21px">{{ listings|length }} book{{ listings|length|pluralize }}{% if search_query %} for “{{ search_query }}”{% endif %}</p>
-    <div class="bl-books">{% for listing in listings %}{% include "includes/book_card.html" %}{% endfor %}</div>
-    {% elif search_query or selected_category %}
-    <div class="bl-empty"><strong>No books match</strong><span>Try another word or a different subject.</span><a class="bl-btn bl-btn-dark" href="{% url 'catalog:marketplace' %}">Show all books</a></div>
-    {% else %}
-    <div class="bl-empty"><strong>The shelf is empty</strong><span>Nobody is selling a book right now. Yours can be the first.</span><a class="bl-btn bl-btn-dark" href="{% url 'catalog:create_listing' %}">Sell a book</a></div>
-    {% endif %}
+</div></div></section>
+<div class="bl-wrap bl-page bl-browse">
+    <details class="bl-filters" data-filter-box open>
+        <summary><h2>Filters</h2></summary>
+        <form id="filters" data-live="filters">
+            <fieldset><legend>Subject</legend>
+                <input type="search" class="bl-input" data-find placeholder="Find a subject" aria-label="Find a subject" autocomplete="off">
+                <div class="bl-filter-list" tabindex="0" role="group" aria-label="Subjects">
+                    {% for group in groups %}
+                    <div data-group>
+                        <label class="bl-check bl-check-area"><input type="checkbox" name="category" value="{{ group.area.id }}" data-whole {% if group.area.id in picked %}checked{% endif %}><span>{{ group.area.name }}</span><small>{{ group.total }}</small></label>
+                        {% for subject in group.subjects %}<label class="bl-check"><input type="checkbox" name="category" value="{{ subject.id }}" {% if subject.id in picked %}checked{% endif %}><span>{{ subject.name }}</span><small>{{ subject.book_count }}</small></label>{% endfor %}
+                    </div>
+                    {% endfor %}
+                </div>
+                <p class="bl-help" data-find-none hidden>No books in a subject with that name.</p>
+            </fieldset>
+            <fieldset><legend>Price</legend>
+                <div class="bl-row" style="flex-wrap: nowrap; gap: 10px">
+                    <input type="number" class="bl-input" name="min" min="0" step="any" value="{{ low|default_if_none:"" }}" placeholder="0" aria-label="Lowest price in euros"><span>to</span>
+                    <input type="number" class="bl-input" name="max" min="0" step="any" value="{{ high|default_if_none:"" }}" placeholder="{{ top_price }}" aria-label="Highest price in euros"><span>€</span>
+                </div>
+                <div class="bl-price-bars" data-live="bars" aria-hidden="true">{% for bar in bars %}<i {% if bar.on %}class="on"{% endif %} style="height: {{ bar.height }}%"></i>{% endfor %}</div>
+                <input type="range" class="bl-range" data-range min="0" max="{{ top_price }}" value="{% if high is None %}{{ top_price }}{% else %}{{ high|stringformat:".0f" }}{% endif %}" aria-label="Highest price">
+            </fieldset>
+            <fieldset><legend>Condition</legend>
+                {% for value, label in conditions %}<label class="bl-check"><input type="checkbox" name="condition" value="{{ value }}" {% if value in picked_conditions %}checked{% endif %}><span>{{ label }}</span></label>{% endfor %}
+            </fieldset>
+            <div class="bl-field"><label for="author">Author</label><select id="author" name="author"><option value="">Any author</option>{% for item in authors %}<option value="{{ item.id }}" {% if item == author %}selected{% endif %}>{{ item.full_name }}</option>{% endfor %}</select></div>
+            <div class="bl-field"><label for="publisher">Publisher</label><select id="publisher" name="publisher"><option value="">Any publisher</option>{% for item in publishers %}<option value="{{ item.id }}" {% if item == publisher %}selected{% endif %}>{{ item.name }}</option>{% endfor %}</select></div>
+            <noscript><button type="submit" class="bl-btn bl-btn-dark">Show books</button></noscript>
+        </form>
+        <button type="button" class="bl-btn bl-btn-dark bl-filters-done" data-done>Show <span data-live="done">{{ page.paginator.count }} book{{ page.paginator.count|pluralize }}</span></button>
+    </details>
+    <section class="bl-results" aria-label="Results">
+        <div class="bl-between" style="align-items: center; margin-bottom: 16px">
+            <strong style="font-size: 21px" data-live="count" aria-live="polite">{{ page.paginator.count }} book{{ page.paginator.count|pluralize }}{% if query %} for “{{ query }}”{% endif %}</strong>
+            <select class="bl-input bl-sort" name="sort" form="filters" aria-label="Sort books">{% for value, label in sorts %}<option value="{{ value }}" {% if value == sort %}selected{% endif %}>{{ label }}</option>{% endfor %}</select>
+        </div>
+        <div data-live="results">
+            {% if chips %}
+            <div class="bl-row" style="gap: 8px; margin-bottom: 22px">
+                {% for label, url in chips %}<a class="bl-chip bl-chip-on" href="{{ url }}" data-load aria-label="Remove filter {{ label }}">{{ label }}<svg width="12" height="12" viewBox="0 0 12 12" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M1 1l10 10M11 1L1 11"/></svg></a>{% endfor %}
+                <a href="{{ clear_link }}" data-load style="padding: 10px 6px">Clear all</a>
+            </div>
+            {% endif %}
+            {% if page.object_list %}
+            <div class="bl-books">{% for listing in page %}{% include "includes/book_card.html" %}{% endfor %}</div>
+            {% elif chips or query %}
+            <div class="bl-empty"><strong>No books match</strong><span>Try another word, a wider price range or a different subject.</span><a class="bl-btn bl-btn-dark" href="{{ clear_link }}" data-load>Show all books</a></div>
+            {% else %}
+            <div class="bl-empty"><strong>The shelf is empty</strong><span>Nobody is selling a book right now. Yours can be the first.</span><a class="bl-btn bl-btn-dark" href="{% url 'catalog:create_listing' %}">Sell a book</a></div>
+            {% endif %}
+            {% if page.has_other_pages %}
+            <nav class="bl-pages" aria-label="Pages">
+                {% if page.has_previous %}<a href="{{ page_link }}{{ page.previous_page_number }}" data-load="top">Previous</a>{% endif %}
+                {% for number in pages %}{% if number == page.number %}<a href="{{ page_link }}{{ number }}" data-load="top" aria-current="page" aria-label="Page {{ number }}">{{ number }}</a>{% elif number == page.paginator.ELLIPSIS %}<span>…</span>{% else %}<a href="{{ page_link }}{{ number }}" data-load="top" aria-label="Page {{ number }}">{{ number }}</a>{% endif %}{% endfor %}
+                {% if page.has_next %}<a href="{{ page_link }}{{ page.next_page_number }}" data-load="top">Next</a>{% endif %}
+            </nav>
+            {% endif %}
+        </div>
+    </section>
+</div>
 </div>
 {% endblock %}

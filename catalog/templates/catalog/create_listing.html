@@ -21,7 +21,8 @@
                 <p class="bl-help" style="margin-top: 6px">Your book goes live now under Other subjects. If a moderator adds your subject, the book moves there by itself.</p></div>
             {% include "includes/field.html" with field=book_form.isbn label="ISBN" %}
             <div class="bl-two">{% include "includes/field.html" with field=book_form.edition %}{% include "includes/field.html" with field=book_form.publication_year label="Year" %}</div>
-            {% include "includes/field.html" with field=book_form.publisher %}
+            {% include "includes/field.html" with field=book_form.publisher_name %}
+            <datalist id="publishers">{% for publisher in publishers %}<option value="{{ publisher.name }}">{% endfor %}</datalist>
             {% include "includes/field.html" with field=book_form.description label="About the book" %}
             {% include "includes/field.html" with field=book_form.cover_image label="Picture of the cover" %}
         </div></div>

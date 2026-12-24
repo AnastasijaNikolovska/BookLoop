@@ -7,8 +7,11 @@ from django.views.decorators.http import require_POST
 
 from django.db.models import Q
 from orders.services import get_seller_rating
-from .models import Author, Book, BookAuthor, Listing, ListingImage
-from .subjects import group_by_area, subjects_with_counts
+
+from .models import Author, Book, BookAuthor, Listing, ListingImage, Publisher
+from .filters import browse
+from .subjects import subjects_with_counts
+
 from .templatetags.bookloop import MOTIFS, motif
 
 from .forms import (
@@ -76,6 +79,9 @@ def create_listing(request):
                     with transaction.atomic():
                         book = book_form.save(commit=False)
                         book.created_by = request.user
+
+                        book.publisher = book_form.get_publisher()
+
                         book.full_clean()
                         book.save()
 
@@ -139,6 +145,9 @@ def create_listing(request):
             "book_form": book_form,
             "listing_form": listing_form,
             "images_form": images_form,
+
+            "publishers": Publisher.objects.all(),
+
             # For the drawing on the preview cover.
             "preview": {
                 "motifs": {s.pk: motif(s) for s in subjects_with_counts()},
@@ -155,72 +164,7 @@ def create_listing(request):
 
 
 def marketplace(request):
-    listings = (
-        Listing.objects
-        .filter(status="AVAILABLE")
-        .select_related(
-            "book",
-            "seller",
-            "book__publisher",
-            "book__category",
-        )
-        .prefetch_related("book__authors")
-    )
-
-    search_query = request.GET.get("q", "").strip()
-    selected_category = request.GET.get("category", "")
-
-    # Ignore anything that is not a category number, e.g. ?category=abc
-    if not (selected_category.isascii() and selected_category.isdigit()):
-        selected_category = ""
-
-    if search_query:
-        listings = listings.filter(
-            Q(book__title__icontains=search_query)
-            | Q(book__isbn__icontains=search_query)
-            | Q(book__authors__first_name__icontains=search_query)
-            | Q(book__authors__last_name__icontains=search_query)
-        )
-
-    if selected_category:
-        # An area shows the books of all its subjects.
-        listings = listings.filter(
-            Q(book__category_id=selected_category)
-            | Q(book__category__parent_id=selected_category)
-        )
-
-    listings = listings.distinct().order_by("-created_at")
-
-    # Only areas and subjects that have books, plus the chosen one.
-    areas = group_by_area([
-        subject for subject in subjects_with_counts()
-        if subject.book_count
-           or selected_category in (str(subject.pk), str(subject.area.pk))
-    ])
-    selected_area, area_subjects = next(
-        (
-            (area, subjects) for area, subjects in areas
-            if selected_category in {str(c.pk) for c in [area, *subjects]}
-        ),
-        (None, []),
-    )
-
-    return render(
-        request,
-        "catalog/marketplace.html",
-        {
-            "listings": listings,
-            "areas": [area for area, subjects in areas],
-            "selected_area": selected_area,
-            "area_subjects": [
-                subject for subject in area_subjects
-                if subject != selected_area
-                   and (subject.book_count or str(subject.pk) == selected_category)
-            ],
-            "search_query": search_query,
-            "selected_category": selected_category,
-        },
-    )
+    return render(request, "catalog/marketplace.html", browse(request.GET))
 
 
 def listing_detail(request, listing_id):

@@ -207,4 +207,83 @@
         filter();
         show();
     }
+
+    // Browse: the books change as soon as a filter changes, without a new page.
+    const browse = one("[data-browse]");
+    if (browse) {
+        const box = one("[data-filter-box]"), form = one("#filters");
+        if (matchMedia("(max-width: 700px)").matches) box.open = false;
+        let request, timer;
+
+        const load = async (url, { parts = ["count", "done", "results", "bars"], push = true } = {}) => {
+            clearTimeout(timer);
+            request?.abort();
+            request = new AbortController();
+            const { signal } = request;
+            browse.classList.add("bl-loading");
+            try {
+                const response = await fetch(url, { signal });
+                if (!response.ok) throw new Error(response.status);
+                const page = new DOMParser().parseFromString(await response.text(), "text/html");
+                if (signal.aborted) return;
+                for (const part of parts) one(`[data-live=${part}]`).replaceChildren(...one(`[data-live=${part}]`, page).childNodes);
+                if (parts.includes("filters")) for (const name of ["q", "sort"]) form.elements[name].value = page.querySelector(`[name=${name}]`).value;
+                if (push) history.pushState(null, "", url);
+                browse.classList.remove("bl-loading");
+            } catch (error) {
+                if (error.name !== "AbortError") location.href = url;
+            }
+        };
+        const loadForm = () => {
+            const values = [...new FormData(form)].filter(([name, value]) => value.trim() && !(name === "sort" && value === "new"));
+            load(`${location.pathname}?${new URLSearchParams(values)}`);
+        };
+        const loadSoon = () => { clearTimeout(timer); timer = setTimeout(loadForm, 400); };
+        const everything = ["count", "done", "results", "filters"];
+
+        form.addEventListener("submit", e => { e.preventDefault(); loadForm(); });
+        browse.addEventListener("input", e => {
+            const field = e.target;
+            if (field.matches("[data-find]")) {
+                const query = field.value.trim().toLowerCase();
+                let found = 0;
+                all("[data-group]", form).forEach(group => {
+                    const rows = all(".bl-check", group);
+                    const fits = row => one("span", row).textContent.toLowerCase().includes(query);
+                    const whole = fits(rows[0]);
+                    rows.forEach((row, i) => { row.hidden = i > 0 && !whole && !fits(row); });
+                    group.hidden = !whole && !rows.slice(1).some(fits);
+                    if (!group.hidden) found++;
+                });
+                one("[data-find-none]").hidden = found > 0;
+            } else if (field.matches("[data-range]")) {
+                form.elements.max.value = field.value === field.max ? "" : field.value;
+                loadSoon();
+            } else if (["q", "min", "max"].includes(field.name)) {
+                if (field.name === "max") one("[data-range]").value = field.value || one("[data-range]").max;
+                loadSoon();
+            }
+        });
+        browse.addEventListener("change", e => {
+            const field = e.target;
+            if (field.name === "category" && field.checked) {
+                // A whole area, or some of its subjects.
+                const whole = field.matches("[data-whole]");
+                all("input", field.closest("[data-group]")).forEach(other => { if (other !== field && (whole || other.matches("[data-whole]"))) other.checked = false; });
+            }
+            if (field.matches("[type=checkbox], select")) loadForm();
+        });
+        one("[data-done]").addEventListener("click", () => {
+            box.open = false;
+            one(".bl-results").scrollIntoView({ block: "start" });
+        });
+        browse.addEventListener("click", e => {
+            const link = e.target.closest("[data-load]");
+            if (!link || e.ctrlKey || e.metaKey || e.shiftKey) return;
+            e.preventDefault();
+            load(link.href, { parts: everything });
+            if (link.dataset.load === "top") one(".bl-results").scrollIntoView({ block: "start" });
+        });
+        addEventListener("popstate", () => load(location.href, { parts: everything, push: false }));
+    }
 })();

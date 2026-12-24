@@ -43,6 +43,7 @@ class ListingForm(forms.ModelForm):
             "description": "Description",
         }
 
+
 class BookForm(forms.ModelForm):
     authors = forms.CharField(
         max_length=500,
@@ -55,6 +56,16 @@ class BookForm(forms.ModelForm):
         }),
     )
 
+    publisher_name = forms.CharField(
+        max_length=150,
+        required=False,
+        label="Publisher",
+        widget=forms.TextInput(attrs={
+            "placeholder": "e.g. Pearson",
+            "list": "publishers",
+        }),
+    )
+
     class Meta:
         model = Book
         fields = [
@@ -62,7 +73,6 @@ class BookForm(forms.ModelForm):
             "isbn",
             "edition",
             "publication_year",
-            "publisher",
             "category",
             "suggested_subject",
             "description",
@@ -85,9 +95,6 @@ class BookForm(forms.ModelForm):
             "publication_year": forms.NumberInput(attrs={
                 "class": "form-control",
                 "placeholder": "e.g. 2024",
-            }),
-            "publisher": forms.Select(attrs={
-                "class": "form-select",
             }),
             "category": forms.Select(attrs={
                 "class": "form-select",
@@ -130,9 +137,9 @@ class BookForm(forms.ModelForm):
         cleaned_data["suggested_subject"] = suggestion
 
         if not cleaned_data.get("isbn") and Book.objects.filter(
-            isbn__isnull=True,
-            title__iexact=cleaned_data.get("title", ""),
-            edition__iexact=cleaned_data.get("edition", ""),
+                isbn__isnull=True,
+                title__iexact=cleaned_data.get("title", ""),
+                edition__iexact=cleaned_data.get("edition", ""),
         ).exists():
             self.add_error(
                 "title",
@@ -140,6 +147,14 @@ class BookForm(forms.ModelForm):
             )
 
         return cleaned_data
+
+    def get_publisher(self):
+        """The publisher with the typed name. A new one is added."""
+        name = " ".join(self.cleaned_data["publisher_name"].split())
+        if not name:
+            return None
+        found = Publisher.objects.filter(name__iexact=name).first()
+        return found or Publisher.objects.create(name=name)
 
     def clean_isbn(self):
         isbn = normalize_isbn(self.cleaned_data.get("isbn"))
@@ -187,6 +202,7 @@ class BookForm(forms.ModelForm):
 
         return authors
 
+
 class ListingDetailsForm(forms.ModelForm):
     class Meta:
         model = Listing
@@ -212,6 +228,7 @@ class ListingDetailsForm(forms.ModelForm):
                 "placeholder": "Describe the book's condition and additional details...",
             }),
         }
+
 
 class ExistingBookForm(forms.Form):
     book = forms.ModelChoiceField(

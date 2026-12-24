@@ -344,11 +344,6 @@ a:hover > .bl-lift { transform: translateY(-8px) rotate(-1.5deg); }
 .bl-areas .bl-chip[aria-pressed=true] { background: var(--marigold); color: var(--plum); }
 .bl-tile { gap: 12px; animation: bl-pop .3s ease-out backwards; }
 .bl-tile-new, .bl-tile-new:hover { border: 2px dashed var(--marigold); color: #fff; }
-.bl-subrow { display: flex; flex-wrap: wrap; gap: 0 22px; }
-.bl-subrow a { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; color: var(--plum); font-weight: 700; text-decoration: none; }
-.bl-subrow a:hover { text-decoration: underline; }
-.bl-subrow a[aria-current] { box-shadow: inset 0 -5px 0 var(--plum); }
-.bl-subrow span { font-weight: 400; }
 [data-subjects] { position: relative; }
 .bl-field .bl-pick-select { position: absolute; left: 0; top: 34px; opacity: 0; pointer-events: none; }
 .bl-pick { max-height: 300px; overflow-y: auto; padding: 4px; border-bottom: 2px solid var(--line); }
@@ -359,4 +354,39 @@ a:hover > .bl-lift { transform: translateY(-8px) rotate(-1.5deg); }
 @media (max-width: 620px) {
     .bl-scroll { flex-wrap: nowrap; overflow-x: auto; margin-inline: -24px; padding: 4px 24px 10px; }
     .bl-scroll .bl-chip { flex: none; }
+}
+
+/* Browse filters */
+.bl-browse { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 32px 44px; }
+.bl-filters { flex: 1 1 260px; min-width: 0; }
+.bl-filters summary { display: flex; align-items: center; justify-content: space-between; min-height: 44px; cursor: pointer; list-style: none; }
+.bl-filters summary::-webkit-details-marker { display: none; }
+.bl-filters summary h2 { font-size: 34px; }
+.bl-filters summary::after { content: "Show"; font-weight: 700; font-size: 16px; text-decoration: underline; }
+.bl-filters[open] summary::after { content: "Hide"; }
+.bl-filters form { display: flex; flex-direction: column; gap: 24px; padding-top: 16px; }
+.bl-filters fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
+.bl-filters legend, .bl-filters .bl-field label { float: none; margin: 0 0 8px; font-weight: 800; font-size: 18px; line-height: 1.4; }
+.bl-filters .bl-field { gap: 0; }
+.bl-filters .bl-input, .bl-filters .bl-field select { min-height: 46px; padding-block: 6px; }
+.bl-filter-list { max-height: 300px; overflow-y: auto; margin-top: 8px; padding: 2px 8px 2px 4px; }
+.bl-check { display: flex; align-items: center; gap: 10px; min-height: 38px; line-height: 1.25; cursor: pointer; }
+.bl-check input { flex: none; width: 20px; height: 20px; margin: 0; accent-color: var(--tomato); }
+.bl-check span { flex: 1; min-width: 0; } .bl-check small { font-size: 15px; color: var(--muted); }
+.bl-check-area { font-weight: 700; } .bl-check:not(.bl-check-area) { font-weight: 400; } [data-group] .bl-check:not(.bl-check-area) { padding-left: 16px; }
+.bl-check[hidden], [data-group][hidden] { display: none; }
+.bl-price-bars { display: flex; align-items: flex-end; gap: 3px; height: 46px; margin-top: 12px; } .bl-price-bars i { flex: 1; border-radius: 2px 2px 0 0; background: var(--line); animation: bl-rise .35s ease-out; } .bl-price-bars i.on { background: var(--tomato); }
+.bl-range { display: block; width: 100%; height: 30px; margin: 0; accent-color: var(--tomato); }
+.bl-results { flex: 999 1 620px; min-width: 0; }
+.bl-sort { flex: 0 1 210px; min-height: 46px; padding-block: 6px; font-weight: 600; font-size: 17px; }
+.bl-chip-on, .bl-chip-on:hover { gap: 9px; border-color: var(--sky); background: var(--sky); animation: bl-pop .25s ease-out; } .bl-chip-on:hover { border-color: var(--plum); }
+[data-live=results] { transition: opacity .15s; } .bl-loading [data-live=results] { opacity: .45; }
+.bl-pages { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; margin-top: 44px; }
+.bl-pages a { display: grid; place-items: center; min-width: 46px; height: 46px; padding: 0 14px; border: 2px solid var(--plum); border-radius: 6px; color: var(--plum); font-weight: 800; text-decoration: none; }
+.bl-pages a:hover { background: var(--soft); } .bl-pages a[aria-current] { background: var(--plum); color: #fff; }
+@keyframes bl-rise { from { height: 0; } }
+.bl-filters-done { display: none; }
+@media (max-width: 700px) {
+    .bl-filters, .bl-results { flex-basis: 100%; }
+    .bl-filters-done { display: flex; gap: 6px; position: sticky; bottom: 12px; z-index: 5; width: 100%; margin-top: 24px; }
 }
