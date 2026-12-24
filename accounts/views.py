@@ -11,13 +11,13 @@ from django.contrib.messages.views import SuccessMessageMixin
 from django.core.mail import send_mail
 from django.core.exceptions import ValidationError
 from django.db import transaction
-from django.db.models import Count, Q
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse, reverse_lazy
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 
-from catalog.models import Category, Listing
+from catalog.models import Listing
+from catalog.subjects import group_by_area, subjects_with_counts
 from .forms import (
     ProfileForm,
     ReportForm,
@@ -34,6 +34,7 @@ from .services import (
 )
 
 logger = logging.getLogger(__name__)
+
 
 def register(request):
     if request.method == "POST":
@@ -108,6 +109,7 @@ def verify_email_view(request, raw_token):
         {"verified_user": user},
     )
 
+
 def home(request):
     available = (
         Listing.objects
@@ -118,18 +120,8 @@ def home(request):
     )
     shelf = list(available[:12])
 
-    categories = (
-        Category.objects
-        .annotate(
-            book_count=Count(
-                "books__listings",
-                filter=Q(
-                    books__listings__status=Listing.Status.AVAILABLE
-                ),
-            )
-        )
-        .order_by("name")
-    )
+    subjects = subjects_with_counts()
+    popular = sorted(subjects, key=lambda s: (-s.book_count, s.name))[:11]
 
     return render(
         request,
@@ -137,9 +129,12 @@ def home(request):
         {
             "shelf": shelf,
             "newest": shelf[:5],
-            "categories": categories,
+            "subjects": subjects,
+            "areas": [area for area, group in group_by_area(subjects)],
+            "popular": popular,
         },
     )
+
 
 @login_required
 def profile(request):
@@ -246,6 +241,7 @@ class ChangePasswordView(SuccessMessageMixin, auth_views.PasswordChangeView):
     success_message = "Your new password is saved."
     extra_context = {"validlink": True}
 
+
 @login_required
 def create_report(request, listing_id):
     if not request.user.is_active or not request.user.is_email_verified:
@@ -323,6 +319,7 @@ def create_report(request, listing_id):
             "listing": listing,
         },
     )
+
 
 @login_required
 @require_POST

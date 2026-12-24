@@ -122,4 +122,89 @@
         join.addEventListener("input", fill);
         fill();
     }
+
+    // Home: show the subjects of one area.
+    const areas = all("[data-area]");
+    areas.forEach(button => button.addEventListener("click", () => {
+        areas.forEach(other => other.setAttribute("aria-pressed", other === button));
+        const area = button.dataset.area;
+        all("[data-in]").forEach(tile => { tile.hidden = area ? tile.dataset.in !== area : !("popular" in tile.dataset); });
+    }));
+
+    // Sell a book: a subject list with search, made from the normal select.
+    const subjects = one("[data-subjects]");
+    if (subjects) {
+        const select = one("select", subjects), label = one("label", subjects), suggest = one("[data-suggest]");
+        const options = all("option", select).filter(option => option.value);
+        const other = options.find(option => option.text.startsWith("It doesn't fit"));
+        const make = (tag, className, text = "") => Object.assign(document.createElement(tag), { className, textContent: text });
+
+        const search = make("input", "bl-input");
+        Object.assign(search, { type: "search", id: "find-subject", placeholder: "Find a subject", autocomplete: "off" });
+        label.htmlFor = search.id;
+        const list = make("div", "bl-pick");
+        const none = make("p", "bl-help", "No subject with that name. Pick “It doesn't fit any of these”.");
+        const buttons = new Map();
+        const addButton = (option, parent) => {
+            const button = make("button", "bl-chip", option.text);
+            button.type = "button";
+            button.addEventListener("click", () => { select.value = option.value; select.dispatchEvent(new Event("change", { bubbles: true })); });
+            buttons.set(option, button);
+            parent.append(button);
+        };
+        all("optgroup", select).forEach(group => {
+            const inside = all("option", group).filter(option => option !== other);
+            if (!inside.length) return;
+            const box = make("div", "bl-pick-area");
+            box.append(make("strong", "", group.label));
+            inside.forEach(option => addButton(option, box));
+            list.append(box);
+        });
+        const last = make("div", "");
+        if (other) { addButton(other, last); buttons.get(other).classList.add("bl-chip-dashed"); }
+        select.classList.add("bl-pick-select");
+        select.tabIndex = -1;
+        select.after(search, list, none, last);
+
+        const filter = () => {
+            const query = search.value.trim().toLowerCase();
+            const found = [];
+            all(".bl-pick-area", list).forEach(box => {
+                const wholeArea = box.firstChild.textContent.toLowerCase().includes(query);
+                let shown = 0;
+                all("button", box).forEach(button => {
+                    button.hidden = !wholeArea && !button.textContent.toLowerCase().includes(query);
+                    if (!button.hidden) { shown++; found.push(button); }
+                });
+                box.hidden = !shown;
+            });
+            list.hidden = !found.length;
+            none.hidden = found.length > 0;
+            return found;
+        };
+        search.addEventListener("input", filter);
+        search.addEventListener("keydown", e => {
+            if (e.key !== "Enter") return;
+            e.preventDefault();
+            const found = filter();
+            if (search.value.trim() && found.length) found[0].click();
+        });
+
+        // The preview gets the drawing and the name of the subject.
+        const data = JSON.parse(one("#preview-data").textContent);
+        const tag = one("[data-preview-subject]");
+        const show = () => {
+            const isNew = sell.elements.book_choice.value === "new";
+            const id = isNew ? select.value : String(data.books[sell.elements.book.value] ?? "");
+            const option = options.find(item => item.value === id);
+            buttons.forEach((button, item) => button.setAttribute("aria-pressed", item.value === select.value));
+            suggest.hidden = !other || select.value !== other.value;
+            all("[data-motif]").forEach(drawing => { drawing.toggleAttribute("hidden", drawing.dataset.motif !== (data.motifs[id] || "dots")); });
+            tag.hidden = !option;
+            tag.textContent = !option ? "" : option === other ? "Other subjects" : option.text;
+        };
+        sell.addEventListener("change", show);
+        filter();
+        show();
+    }
 })();

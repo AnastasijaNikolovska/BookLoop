@@ -6,16 +6,28 @@ register = template.Library()
 
 TONES = ["sky", "tomato", "marigold", "plum", "pink", "teal"]
 
-# The first word found in the category name decides the drawing.
+# The first line with a word from the subject's name decides the drawing.
 MOTIFS = [
-    ("arcs", ["math", "algebra", "geometry"]),
-    ("grid", ["comput", "program", "software", "informat", "data"]),
-    ("cells", ["chem", "bio", "medic", "pharm", "health", "dent", "nurs"]),
-    ("waves", ["physic", "electr", "mechan", "engineer"]),
-    ("blocks", ["econom", "business", "statist", "account", "market", "financ"]),
-    ("columns", ["law", "histor", "politic", "archaeo"]),
-    ("quotes", ["language", "literat", "philos", "linguist", "english"]),
-    ("shapes", ["art", "design", "music", "psych", "architect"]),
+    ("cells", ["chem", "bio", "medic", "pharm", "health", "dent", "nurs",
+               "anatom", "physio", "patholog", "genet", "ecolog", "nutrit",
+               "food", "agricult", "forest", "horticult", "animal", "environ"]),
+    ("grid", ["comput", "program", "software", "informat", "data", "algorithm",
+              "operating", "web", "artificial", "cyber", "robot"]),
+    ("shapes", ["art ", "arts", "design", "music", "psych", "architect",
+                "drawing", "fashion", "theatre", "film", "sports", "physical",
+                "coach"]),
+    ("arcs", ["math", "algebra", "geometry", "calculus", "numerical",
+              "astronom", "geograph"]),
+    ("blocks", ["econom", "business", "statist", "account", "market", "financ",
+                "probab", "manage", "entrepren", "resources", "trade",
+                "touris"]),
+    ("waves", ["physic", "electr", "mechan", "engineer", "material",
+               "transport", "geolog"]),
+    ("quotes", ["language", "literat", "philos", "linguist", "translat",
+                "journal", "communicat", "educat", "ethic"]),
+    ("columns", ["law", "histor", "politic", "archaeo", "relation", "administ",
+                 "security", "sociol", "social", "anthropo", "religi",
+                 "cultur"]),
 ]
 
 CONDITION_LEVELS = {

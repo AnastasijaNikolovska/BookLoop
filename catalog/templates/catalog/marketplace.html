@@ -10,10 +10,15 @@
             <button type="submit">Search</button>
         </form>
     </div>
-    <nav class="bl-row" style="gap: 8px" aria-label="Subjects">
-        <a class="bl-chip" href="?{% if search_query %}q={{ search_query|urlencode }}{% endif %}" {% if not selected_category %}aria-current="true"{% endif %}>All subjects</a>
-        {% for category in categories %}<a class="bl-chip" href="?category={{ category.id }}{% if search_query %}&amp;q={{ search_query|urlencode }}{% endif %}" {% if selected_category == category.id|stringformat:"s" %}aria-current="true"{% endif %}>{{ category.name }}</a>{% endfor %}
+    <nav class="bl-row bl-scroll" style="gap: 8px" aria-label="Areas">
+        <a class="bl-chip" href="?{% if search_query %}q={{ search_query|urlencode }}{% endif %}" {% if not selected_area %}aria-current="true"{% endif %}>All subjects</a>
+        {% for area in areas %}<a class="bl-chip" href="?category={{ area.id }}{% if search_query %}&amp;q={{ search_query|urlencode }}{% endif %}" {% if area == selected_area %}aria-current="true"{% endif %}>{{ area.name }}</a>{% endfor %}
     </nav>
+    {% if area_subjects %}
+    <nav class="bl-subrow" aria-label="Subjects in {{ selected_area.name }}">
+        {% for subject in area_subjects %}<a href="?category={{ subject.id }}{% if search_query %}&amp;q={{ search_query|urlencode }}{% endif %}" {% if selected_category == subject.id|stringformat:"s" %}aria-current="true"{% endif %}>{{ subject.name }} <span>{{ subject.book_count }}</span></a>{% endfor %}
+    </nav>
+    {% endif %}
 </div></section>
 <div class="bl-wrap bl-page">
     {% if listings %}

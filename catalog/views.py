@@ -7,7 +7,9 @@ from django.views.decorators.http import require_POST
 
 from django.db.models import Q
 from orders.services import get_seller_rating
-from .models import Author, BookAuthor, Category, Listing, ListingImage
+from .models import Author, Book, BookAuthor, Listing, ListingImage
+from .subjects import group_by_area, subjects_with_counts
+from .templatetags.bookloop import MOTIFS, motif
 
 from .forms import (
     BookForm,
@@ -137,6 +139,12 @@ def create_listing(request):
             "book_form": book_form,
             "listing_form": listing_form,
             "images_form": images_form,
+            # For the drawing on the preview cover.
+            "preview": {
+                "motifs": {s.pk: motif(s) for s in subjects_with_counts()},
+                "drawings": ["dots", *(name for name, words in MOTIFS)],
+                "books": dict(Book.objects.values_list("pk", "category_id")),
+            },
             "selected_choice": (
                 request.POST.get("book_choice", "existing")
                 if request.method == "POST"
@@ -175,18 +183,40 @@ def marketplace(request):
         )
 
     if selected_category:
+        # An area shows the books of all its subjects.
         listings = listings.filter(
-            book__category_id=selected_category
+            Q(book__category_id=selected_category)
+            | Q(book__category__parent_id=selected_category)
         )
 
     listings = listings.distinct().order_by("-created_at")
+
+    # Only areas and subjects that have books, plus the chosen one.
+    areas = group_by_area([
+        subject for subject in subjects_with_counts()
+        if subject.book_count
+           or selected_category in (str(subject.pk), str(subject.area.pk))
+    ])
+    selected_area, area_subjects = next(
+        (
+            (area, subjects) for area, subjects in areas
+            if selected_category in {str(c.pk) for c in [area, *subjects]}
+        ),
+        (None, []),
+    )
 
     return render(
         request,
         "catalog/marketplace.html",
         {
             "listings": listings,
-            "categories": Category.objects.order_by("name"),
+            "areas": [area for area, subjects in areas],
+            "selected_area": selected_area,
+            "area_subjects": [
+                subject for subject in area_subjects
+                if subject != selected_area
+                   and (subject.book_count or str(subject.pk) == selected_category)
+            ],
             "search_query": search_query,
             "selected_category": selected_category,
         },
@@ -214,9 +244,9 @@ def listing_detail(request, listing_id):
 
     if request.user.is_authenticated:
         visible |= (
-            Q(seller=request.user)
-            | Q(order_items__order__buyer=request.user)
-            | Q(conversations__buyer=request.user)
+                Q(seller=request.user)
+                | Q(order_items__order__buyer=request.user)
+                | Q(conversations__buyer=request.user)
         )
 
     queryset = queryset.filter(visible).distinct()
@@ -250,6 +280,7 @@ def my_listings(request):
         "catalog/my_listings.html",
         {"listings": listings},
     )
+
 
 @login_required
 @transaction.atomic
@@ -296,6 +327,7 @@ def edit_listing(request, listing_id):
         },
     )
 
+
 @login_required
 @require_POST
 @transaction.atomic
@@ -316,6 +348,7 @@ def mark_listing_as_sold(request, listing_id):
     messages.success(request, "Your listing has been marked as sold.")
 
     return redirect("catalog:my_listings")
+
 
 @login_required
 @require_POST

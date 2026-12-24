@@ -8,8 +8,17 @@ from .utils import is_valid_isbn13, normalize_isbn
 
 
 class Category(models.Model):
+    # Books that fit no other subject go here.
+    OTHER = 'Other subjects'
+
     name = models.CharField(max_length=100, unique=True)
     description = models.TextField(blank=True)
+    parent = models.ForeignKey(
+        'self', on_delete=models.PROTECT,
+        null=True, blank=True, related_name='subjects',
+        verbose_name='area',
+        help_text='The area this subject belongs to. Leave empty to make an area.',
+    )
 
     class Meta:
         verbose_name_plural = 'categories'
@@ -17,6 +26,25 @@ class Category(models.Model):
 
     def __str__(self):
         return self.name
+
+    @property
+    def is_other(self):
+        return self.name == self.OTHER
+
+    @property
+    def area(self):
+        return self.parent or self
+
+    def clean(self):
+        super().clean()
+        if self.parent_id is None:
+            return
+        if self.parent_id == self.pk or self.parent.parent_id:
+            raise ValidationError({'parent': 'Choose an area, not a subject.'})
+        if self.is_other or (self.pk and self.subjects.exists()):
+            raise ValidationError(
+                {'parent': 'This is an area, so it cannot be inside another one.'}
+            )
 
 
 class Publisher(models.Model):
@@ -63,6 +91,8 @@ class Book(models.Model):
         Category, on_delete=models.SET_NULL,
         null=True, blank=True, related_name='books',
     )
+    # What the student typed when no subject fits. A moderator can add it.
+    suggested_subject = models.CharField(max_length=60, blank=True)
     description = models.TextField(blank=True)
     cover_image = models.ImageField(upload_to="book_covers/", blank=True, null=True)
     authors = models.ManyToManyField(

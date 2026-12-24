@@ -16,7 +16,10 @@
         <div data-new class="bl-new"><div class="bl-stack">
             {% include "includes/field.html" with field=book_form.title %}
             {% include "includes/field.html" with field=book_form.authors %}
-            <div class="bl-two">{% include "includes/field.html" with field=book_form.category label="Subject" %}{% include "includes/field.html" with field=book_form.isbn label="ISBN" %}</div>
+            <div data-subjects>{% include "includes/field.html" with field=book_form.category label="Subject" %}</div>
+            <div data-suggest>{% include "includes/field.html" with field=book_form.suggested_subject label="Suggest a subject, if you like" %}
+                <p class="bl-help" style="margin-top: 6px">Your book goes live now under Other subjects. If a moderator adds your subject, the book moves there by itself.</p></div>
+            {% include "includes/field.html" with field=book_form.isbn label="ISBN" %}
             <div class="bl-two">{% include "includes/field.html" with field=book_form.edition %}{% include "includes/field.html" with field=book_form.publication_year label="Year" %}</div>
             {% include "includes/field.html" with field=book_form.publisher %}
             {% include "includes/field.html" with field=book_form.description label="About the book" %}
@@ -29,8 +32,10 @@
         <button type="submit" class="bl-btn bl-btn-red bl-btn-big">List this book</button>
     </div></div>
     <aside class="bl-split-side bl-marigold" aria-label="Preview"><div style="position: sticky; top: 40px; display: grid; justify-items: center; gap: 20px">
-        <div style="width: min(100%, 340px)"><span class="bl-cover"><span class="bl-cover-face bl-tone-plum"><svg viewBox="0 0 300 400" fill="none" aria-hidden="true">{% include "includes/motif.html" with motif="arcs" %}</svg><span class="bl-cover-text"><span class="bl-cover-title" data-preview-title>Your book</span><span class="bl-cover-author" data-preview-author></span></span></span></span></div>
+        <div style="width: min(100%, 340px)"><span class="bl-cover"><span class="bl-cover-face bl-tone-plum"><svg viewBox="0 0 300 400" fill="none" aria-hidden="true">{% for name in preview.drawings %}<g data-motif="{{ name }}" {% if not forloop.first %}hidden{% endif %}>{% include "includes/motif.html" with motif=name %}</g>{% endfor %}</svg><span class="bl-cover-text"><span class="bl-cover-title" data-preview-title>Your book</span><span class="bl-cover-author" data-preview-author></span></span></span></span></div>
         <div class="bl-between" style="width: min(100%, 340px); align-items: baseline"><span class="bl-display" style="font-size: 56px" data-preview-price>0 €</span><strong style="font-size: 20px" data-preview-condition></strong></div>
+        <div style="width: min(100%, 340px)"><span class="bl-tag" style="background: var(--plum); color: #fff" data-preview-subject hidden></span></div>
     </div></aside>
 </form>
+{{ preview|json_script:"preview-data" }}
 {% endblock %}

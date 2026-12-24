@@ -2,9 +2,8 @@ from django import forms
 from django.core.exceptions import ValidationError
 
 from .models import Book, Author, Listing, Publisher, Category
+from .subjects import subject_choices
 from .utils import normalize_isbn, is_valid_isbn13
-
-from .models import Listing
 
 
 class ListingForm(forms.ModelForm):
@@ -65,6 +64,7 @@ class BookForm(forms.ModelForm):
             "publication_year",
             "publisher",
             "category",
+            "suggested_subject",
             "description",
             "cover_image",
         ]
@@ -101,6 +101,45 @@ class BookForm(forms.ModelForm):
                 "accept": "image/*",
             }),
         }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["category"].choices = subject_choices()
+        self.fields["category"].required = True
+        self.fields["category"].error_messages["required"] = "Choose a subject."
+        self.fields["suggested_subject"].widget.attrs["placeholder"] = (
+            "For example, Marine biology"
+        )
+
+    def clean(self):
+        cleaned_data = super().clean()
+        category = cleaned_data.get("category")
+        suggestion = " ".join(cleaned_data.get("suggested_subject", "").split())
+
+        if category and not category.is_other:
+            suggestion = ""
+        elif category and suggestion:
+            # The suggested subject may already be in the list.
+            existing = Category.objects.filter(
+                name__iexact=suggestion, parent__isnull=False,
+            ).first()
+            if existing:
+                cleaned_data["category"] = existing
+                suggestion = ""
+
+        cleaned_data["suggested_subject"] = suggestion
+
+        if not cleaned_data.get("isbn") and Book.objects.filter(
+            isbn__isnull=True,
+            title__iexact=cleaned_data.get("title", ""),
+            edition__iexact=cleaned_data.get("edition", ""),
+        ).exists():
+            self.add_error(
+                "title",
+                "This book is already on BookLoop. Choose “Yes, pick it” above.",
+            )
+
+        return cleaned_data
 
     def clean_isbn(self):
         isbn = normalize_isbn(self.cleaned_data.get("isbn"))

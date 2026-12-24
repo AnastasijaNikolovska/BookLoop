@@ -47,19 +47,22 @@
 </div></section>
 {% endif %}
 
-{% if categories %}
 <section class="bl-section bl-plum"><div class="bl-wrap">
-    <div class="bl-between"><h2>Find your subject</h2></div>
+    <h2>Find your subject</h2>
+    <div class="bl-row bl-areas bl-scroll" role="group" aria-label="Study area">
+        <button type="button" class="bl-chip" data-area="" aria-pressed="true">Popular</button>
+        {% for area in areas %}<button type="button" class="bl-chip" data-area="{{ area.id }}" aria-pressed="false">{{ area.name }}</button>{% endfor %}
+    </div>
     <div class="bl-tiles">
-        {% for category in categories %}
-        <a class="bl-tile bl-tone-{{ forloop.counter0|tone }}" href="{% url 'catalog:marketplace' %}?category={{ category.id }}">
-            <strong>{{ category.name }}</strong><span>{{ category.book_count }} book{{ category.book_count|pluralize }}</span>
-            {% with motif=category|motif %}<svg viewBox="0 170 300 230" preserveAspectRatio="xMaxYMax slice" fill="none" aria-hidden="true">{% include "includes/motif.html" %}</svg>{% endwith %}
+        {% for subject in subjects %}
+        <a class="bl-tile bl-tone-{{ forloop.counter0|tone }}" href="{% url 'catalog:marketplace' %}?category={{ subject.id }}" data-in="{{ subject.area.id }}" {% if subject in popular %}data-popular{% else %}hidden{% endif %}>
+            <strong>{{ subject.name }}</strong><span>{{ subject.book_count }} book{{ subject.book_count|pluralize }}</span>
+            {% with motif=subject|motif %}<svg viewBox="0 170 300 230" preserveAspectRatio="xMaxYMax slice" fill="none" aria-hidden="true">{% include "includes/motif.html" %}</svg>{% endwith %}
         </a>
         {% endfor %}
+        <a class="bl-tile bl-tile-new" href="{% url 'catalog:create_listing' %}"><strong>Subject missing?</strong><span>Suggest one when you sell</span></a>
     </div>
 </div></section>
-{% endif %}
 
 <section class="bl-section bl-sky"><div class="bl-wrap">
     <h2>How a book goes around</h2>

@@ -88,7 +88,7 @@
                     <dl class="bl-facts">
                         {% if listing.book.category %}
                             <dt>Subject</dt>
-                            <dd>{{ listing.book.category.name }}</dd>{% endif %}
+                            <dd><a href="{% url 'catalog:marketplace' %}?category={{ listing.book.category_id }}">{{ listing.book.category.name }}</a>{% if listing.book.suggested_subject %} ({{ listing.book.suggested_subject }}){% endif %}</dd>{% endif %}
                         {% if listing.book.publisher %}
                             <dt>Publisher</dt>
                             <dd>{{ listing.book.publisher.name }}</dd>{% endif %}
