@@ -286,4 +286,11 @@
         });
         addEventListener("popstate", () => load(location.href, { parts: everything, push: false }));
     }
+
+    // Book page: similar books by author, subject and so on.
+    const kinds = all("[data-similar]");
+    kinds.forEach(button => button.addEventListener("click", () => {
+        kinds.forEach(other => other.setAttribute("aria-pressed", other === button));
+        all("[data-similar-books]").forEach(row => { row.hidden = row.dataset.similarBooks !== button.dataset.similar; });
+    }));
 })();

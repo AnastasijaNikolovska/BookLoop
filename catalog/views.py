@@ -10,6 +10,7 @@ from orders.services import get_seller_rating
 
 from .models import Author, Book, BookAuthor, Listing, ListingImage, Publisher
 from .filters import browse
+from .similar import similar_books
 from .subjects import subjects_with_counts
 
 from .templatetags.bookloop import MOTIFS, motif
@@ -174,7 +175,7 @@ def listing_detail(request, listing_id):
             "book",
             "seller",
             "book__publisher",
-            "book__category",
+            "book__category__parent",
         )
         .prefetch_related(
             "book__authors",
@@ -206,6 +207,7 @@ def listing_detail(request, listing_id):
             "listing": listing,
             "listing_images": listing_images,
             "seller_rating": get_seller_rating(listing.seller),
+            "similar": similar_books(listing, request.user),
         },
     )
 

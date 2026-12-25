@@ -390,3 +390,8 @@ a:hover > .bl-lift { transform: translateY(-8px) rotate(-1.5deg); }
     .bl-filters, .bl-results { flex-basis: 100%; }
     .bl-filters-done { display: flex; gap: 6px; position: sticky; bottom: 12px; z-index: 5; width: 100%; margin-top: 24px; }
 }
+
+/* Similar books */
+.bl-similar { border-top: 2px solid var(--plum); }
+.bl-books[hidden] { display: none; }
+.bl-book-meta strong { font-weight: 700; color: var(--plum); }

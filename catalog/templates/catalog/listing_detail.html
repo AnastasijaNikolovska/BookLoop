@@ -53,8 +53,7 @@
                     <div class="bl-note bl-row" style="justify-content: space-between"><strong>
                         {% if listing.status == "RESERVED" %}This book is reserved{% elif listing.status == "SOLD" %}
                             This book is sold{% else %}This book is no longer on sale{% endif %}</strong><a
-                            class="bl-btn bl-btn-dark bl-btn-sm" href="{% url 'catalog:marketplace' %}">Find another
-                        book</a></div>
+                            class="bl-btn bl-btn-dark bl-btn-sm" href="{% if similar %}#similar{% else %}{% url 'catalog:marketplace' %}{% endif %}">Find another book</a></div>
                 {% elif not user.is_authenticated %}
                     <div class="bl-stack" style="gap: 12px"><a class="bl-btn bl-btn-red bl-btn-big"
                                                                href="{% url 'accounts:login' %}?next={{ request.path|urlencode }}">Log
@@ -70,7 +69,11 @@
                             <button type="submit" class="bl-btn bl-btn-red bl-btn-big w-100">Request to buy
                                 for {{ listing.price|euro }}</button>
                         </form>
-                                    <form method="post" action="{% url 'messaging:start_conversation' listing.id %}">{% csrf_token %}<button type="submit" class="bl-btn bl-btn-line w-100">Message {{ listing.seller.first_name|default:"the seller" }}</button></form>
+                        <form method="post"
+                              action="{% url 'messaging:start_conversation' listing.id %}">{% csrf_token %}
+                            <button type="submit" class="bl-btn bl-btn-line w-100">
+                                Message {{ listing.seller.first_name|default:"the seller" }}</button>
+                        </form>
                         <span class="bl-muted">The book is reserved for you, and the seller has 48 hours to confirm. You pay when you meet.</span>
                     </div>
                 {% endif %}
@@ -78,9 +81,10 @@
                 <div class="bl-ruled bl-row" style="gap: 16px"><span class="bl-avatar"
                                                                      aria-hidden="true">{{ listing.seller|initials }}</span>
                     <div style="flex: 1 1 200px"><strong
-                            style="font-size: 20px">{{ listing.seller|person }}</strong><br>{% if seller_rating.review_count %}
-                        {{ seller_rating.average_rating }} from {{ seller_rating.review_count }} review
-                        {{ seller_rating.review_count|pluralize }}{% else %}No reviews yet{% endif %}</div>
+                            style="font-size: 20px">{{ listing.seller|person }}</strong><br>
+                        {% if seller_rating.review_count %}
+                            {{ seller_rating.average_rating }} from {{ seller_rating.review_count }} review
+                            {{ seller_rating.review_count|pluralize }}{% else %}No reviews yet{% endif %}</div>
                     {% if user.is_authenticated and user.id != listing.seller_id %}
                         <a href="{% url 'accounts:create_report' listing.id %}">Report listing</a>{% endif %}</div>
 
@@ -88,7 +92,10 @@
                     <dl class="bl-facts">
                         {% if listing.book.category %}
                             <dt>Subject</dt>
-                            <dd><a href="{% url 'catalog:marketplace' %}?category={{ listing.book.category_id }}">{{ listing.book.category.name }}</a>{% if listing.book.suggested_subject %} ({{ listing.book.suggested_subject }}){% endif %}</dd>{% endif %}
+                            <dd>
+                                <a href="{% url 'catalog:marketplace' %}?category={{ listing.book.category_id }}">{{ listing.book.category.name }}</a>
+                                {% if listing.book.suggested_subject %} ({{ listing.book.suggested_subject }}
+                                    ){% endif %}</dd>{% endif %}
                         {% if listing.book.publisher %}
                             <dt>Publisher</dt>
                             <dd>{{ listing.book.publisher.name }}</dd>{% endif %}
@@ -107,4 +114,25 @@
             </div>
         </section>
     </div>
+    {% if similar %}
+        <section class="bl-section bl-similar" id="similar">
+            <div class="bl-wrap">
+                <div class="bl-between"><h2>Similar books</h2>
+                    {% if similar|length > 1 %}
+                        <div class="bl-row bl-scroll" style="gap: 8px" role="group" aria-label="Similar by">
+                            {% for group in similar %}
+                                <button type="button" class="bl-chip" data-similar="{{ forloop.counter }}"
+                                        aria-pressed="{% if forloop.first %}true{% else %}false{% endif %}">{{ group.name }}</button>{% endfor %}
+                        </div>{% endif %}
+                </div>
+                {% for group in similar %}
+                    <div class="bl-books" data-similar-books="{{ forloop.counter }}"
+                         {% if not forloop.first %}hidden{% endif %}>
+                        {% for card in group.cards %}
+                            {% include "includes/book_card.html" with listing=card.listing why=card.why %}{% endfor %}
+                    </div>
+                {% endfor %}
+            </div>
+        </section>
+    {% endif %}
 {% endblock %}
