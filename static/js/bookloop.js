@@ -293,4 +293,75 @@
         kinds.forEach(other => other.setAttribute("aria-pressed", other === button));
         all("[data-similar-books]").forEach(row => { row.hidden = row.dataset.similarBooks !== button.dataset.similar; });
     }));
+
+    // Hearts and the saved shelf. Without JavaScript the same forms open a new page.
+    const showCount = count => {
+        const badge = one("[data-saved-count]");
+        badge.textContent = count;
+        badge.hidden = !count;
+        badge.classList.remove("pop");
+        void badge.offsetWidth; // starts the animation again
+        badge.classList.add("pop");
+    };
+    const sendSaved = async (form, saved) => {
+        const data = new FormData(form);
+        data.set("saved", saved);
+        const response = await fetch(form.action, { method: "POST", body: data, headers: { Accept: "application/json" } });
+        if (!response.ok || response.redirected) throw new Error(response.status);
+        showCount((await response.json()).count);
+    };
+    const hearts = (id, saved) => all(`[data-save="${id}"]`).forEach(form => {
+        one("button", form).setAttribute("aria-pressed", saved);
+        form.elements.saved.value = saved ? "0" : "1";
+    });
+    const removeBook = async form => {
+        const book = form.closest("article"), next = book.nextElementSibling, shelf = book.parentElement;
+        const refresh = () => {
+            const books = all("[data-kind]", shelf);
+            tabs.forEach(tab => { one("[data-tab-count]", tab).textContent = books.filter(b => tab.dataset.show === "all" || b.dataset.kind === tab.dataset.show).length; });
+            tabs.find(tab => tab.getAttribute("aria-pressed") === "true").click();
+        };
+        await sendSaved(form, "0");
+        book.remove();
+        refresh();
+
+        all("[data-undo]").forEach(old => old.remove());
+        const toast = document.createElement("div"), text = document.createElement("span"), undo = document.createElement("button");
+        toast.className = "bl-toast";
+        toast.dataset.undo = "";
+        text.textContent = `${book.dataset.title} was removed`;
+        undo.className = "bl-undo";
+        undo.type = "button";
+        undo.textContent = "Put it back";
+        // A book that is no longer on sale cannot be saved again.
+        toast.append(text, ...(book.dataset.kind === "GONE" ? [] : [undo]));
+        undo.addEventListener("click", async () => {
+            undo.disabled = true;
+            try { await sendSaved(form, "1"); } catch { location.reload(); return; }
+            shelf.insertBefore(book, next?.isConnected ? next : null);
+            toast.remove();
+            refresh();
+        });
+        one(".bl-toasts").append(toast);
+        setTimeout(() => toast.remove(), 9000);
+    };
+    document.addEventListener("submit", async e => {
+        const form = e.target;
+        if (!form.matches("[data-save], [data-unsave]")) return;
+        e.preventDefault();
+        if (form.dataset.busy) return;
+        form.dataset.busy = "1";
+        const saved = form.elements.saved.value === "1";
+        try {
+            if (form.matches("[data-unsave]")) await removeBook(form);
+            else {
+                hearts(form.dataset.save, saved);
+                await sendSaved(form, saved ? "1" : "0");
+            }
+        } catch {
+            form.elements.saved.value = saved ? "1" : "0";
+            form.submit();
+        }
+        delete form.dataset.busy;
+    });
 })();

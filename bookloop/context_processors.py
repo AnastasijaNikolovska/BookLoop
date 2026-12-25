@@ -23,5 +23,14 @@ def navigation(request):
             ).count(),
         }
 
+    def load_saved():
+        if user is None or not user.is_authenticated:
+            return set()
+        return set(user.saved_listings.values_list("listing_id", flat=True))
+
     # Lazy: the database is only used on pages that show the navigation.
-    return {"nav_counts": SimpleLazyObject(load)}
+    return {
+        "nav_counts": SimpleLazyObject(load),
+        "saved_ids": SimpleLazyObject(load_saved),
+    }
+

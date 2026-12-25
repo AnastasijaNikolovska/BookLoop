@@ -23,7 +23,7 @@
         </section>
         <section class="bl-listing-main">
             <div>
-                <div><h1 style="overflow-wrap: anywhere">{{ listing.book.title }}</h1>
+                <div><div class="bl-title-row"><h1 style="overflow-wrap: anywhere">{{ listing.book.title }}</h1>{% if listing.status == "AVAILABLE" or listing.status == "RESERVED" or listing.id in saved_ids %}{% include "includes/heart.html" %}{% endif %}</div>
                     <p style="margin-top: 10px; font-size: 21px">
                         {{ listing.book.authors.all|join:", " }}{% if listing.book.edition %}
                             {% if listing.book.authors.all %}, {% endif %}{{ listing.book.edition }}{% endif %}</p>

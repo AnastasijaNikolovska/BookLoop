@@ -17,6 +17,9 @@ from django.utils import timezone
 from django.views.decorators.http import require_POST
 
 from catalog.models import Listing
+
+from catalog.saved import picked_for
+
 from catalog.subjects import group_by_area, subjects_with_counts
 from .forms import (
     ProfileForm,
@@ -129,6 +132,7 @@ def home(request):
         {
             "shelf": shelf,
             "newest": shelf[:5],
+            "picked": picked_for(request.user),
             "subjects": subjects,
             "areas": [area for area, group in group_by_area(subjects)],
             "popular": popular,

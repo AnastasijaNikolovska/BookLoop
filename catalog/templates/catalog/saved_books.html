@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% load bookloop %}
+{% block title %}Saved books | BookLoop{% endblock %}
+{% block content %}
+    <div class="bl-marigold bl-saved-page">
+        <div class="bl-wrap bl-page">
+            <div class="bl-between">
+                <h1>Your saved shelf</h1>
+                {% if shelf %}
+                    <div class="bl-row bl-scroll" style="gap: 8px" role="group" aria-label="Show">
+                        {% for kind, label, count in tabs %}
+                            <button type="button" class="bl-chip" data-show="{{ kind }}"
+                                    aria-pressed="{% if forloop.first %}true{% else %}false{% endif %}">{{ label }}&nbsp;<span
+                                    data-tab-count>{{ count }}</span></button>{% endfor %}
+                    </div>{% endif %}
+            </div>
+            <div class="bl-saved-grid">
+                {% for saved in shelf %}{% with listing=saved.listing %}
+                    <article class="bl-saved {% if saved.kind == "GONE" %}bl-off{% endif %}"
+                             data-kind="{{ saved.kind }}" data-title="{{ listing.book.title }}">
+                        <div class="bl-saved-place">
+                            {% if saved.kind == "GONE" %}
+                                <div class="bl-saved-book"><span class="bl-lift">{% cover listing.book %}</span><span
+                                        class="bl-stamp">{{ listing.get_status_display }}</span></div>
+                            {% else %}
+                                <a class="bl-saved-book" href="{% url 'catalog:listing_detail' listing.id %}"
+                                   aria-label="{{ listing.book.title }}"><span
+                                        class="bl-lift">{% cover listing.book %}</span>{% if saved.kind == "RESERVED" %}
+                                    <span class="bl-stamp">Reserved</span>{% endif %}</a>
+                            {% endif %}
+                        </div>
+                        <div class="bl-saved-text">
+                            <div class="bl-book-row">
+                                <strong>{{ listing.price|euro }}</strong><span>{{ listing.get_book_condition_display }}</span>
+                            </div>
+                            <span>{{ saved.note }}</span>
+                            <div class="bl-row" style="gap: 4px 16px; margin-top: auto">
+                                {% if saved.kind == "GONE" %}<a class="bl-btn bl-btn-line bl-btn-sm"
+                                                                href="{% url 'catalog:marketplace' %}?q={{ listing.book.title|urlencode }}">Find
+                                    another copy</a>
+                                {% else %}<a class="bl-btn bl-btn-dark bl-btn-sm"
+                                             href="{% url 'catalog:listing_detail' listing.id %}">See
+                                    book</a>{% endif %}
+                                <form method="post" action="{% url 'catalog:save_book' listing.id %}"
+                                      data-unsave>{% csrf_token %}<input type="hidden" name="saved" value="0">
+                                    <button type="submit" class="bl-link"
+                                            aria-label="Remove {{ listing.book.title }} from your saved books">Remove
+                                    </button>
+                                </form>
+                            </div>
+                        </div>
+                    </article>
+                {% endwith %}{% endfor %}
+            </div>
+            <div class="bl-saved-none" data-none {% if shelf %}hidden{% endif %}><strong class="bl-display">Nothing on
+                this shelf</strong>
+                <p>Press the heart on a book and it waits for you here.</p><a class="bl-btn bl-btn-dark"
+                                                                              href="{% url 'catalog:marketplace' %}">Find
+                    books to save</a></div>
+        </div>
+    </div>
+{% endblock %}

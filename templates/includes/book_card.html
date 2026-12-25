@@ -3,6 +3,9 @@
     <a href="{% url 'catalog:listing_detail' listing.id %}">
         <span class="bl-lift">{% cover listing.book %}</span>
         <span class="bl-book-row"><strong>{{ listing.price|euro }}</strong><span>{{ listing.get_book_condition_display }}</span></span>
-        <span class="bl-book-meta">{% if why %}<strong>{{ why }}</strong><br>{% elif listing.book.category %}{{ listing.book.category.name }}<br>{% endif %}Sold by {{ listing.seller|person }}</span>
+        <span class="bl-book-meta">{% if why %}<strong>{{ why }}</strong><br>
+            {% elif listing.book.category %}{{ listing.book.category.name }}<br>{% endif %}
+            Sold by {{ listing.seller|person }}</span>
     </a>
+    {% include "includes/heart.html" %}
 </article>

@@ -2,85 +2,137 @@
 {% load bookloop %}
 {% block title %}BookLoop, used books between students{% endblock %}
 {% block content %}
-<section class="bl-hero">
-    <div class="bl-wrap">
-        <div class="bl-hero-top">
-            <h1>Your last exam is somebody's first chapter</h1>
-            <div class="bl-hero-side">
-                <p class="bl-lead">Buy and sell used textbooks with other verified students, then meet on campus.</p>
-                <form class="bl-search" role="search" action="{% url 'catalog:marketplace' %}">
-                    <input type="search" name="q" placeholder="Title, author or ISBN" aria-label="Search books">
-                    <button type="submit">Search</button>
-                </form>
+    <section class="bl-hero">
+        <div class="bl-wrap">
+            <div class="bl-hero-top">
+                <h1>Your last exam is somebody's first chapter</h1>
+                <div class="bl-hero-side">
+                    <p class="bl-lead">Buy and sell used textbooks with other verified students, then meet on
+                        campus.</p>
+                    <form class="bl-search" role="search" action="{% url 'catalog:marketplace' %}">
+                        <input type="search" name="q" placeholder="Title, author or ISBN" aria-label="Search books">
+                        <button type="submit">Search</button>
+                    </form>
+                </div>
             </div>
+            {% if shelf %}
+                <div class="bl-shelf-row">
+                    <div class="bl-shelf" role="group" aria-label="Books on the shelf. Pick one to see its price.">
+                        {% for listing in shelf %}
+                            <button type="button" class="bl-spine bl-tone-{{ listing.book_id|tone }}" data-spine
+                                    aria-pressed="{% if forloop.first %}true{% else %}false{% endif %}"
+                                    data-title="{{ listing.book.title }}"
+                                    data-author="{{ listing.book.authors.all|join:', ' }}"
+                                    data-price="{{ listing.price|euro }}"
+                                    data-condition="{{ listing.get_book_condition_display }}"
+                                    data-url="{% url 'catalog:listing_detail' listing.id %}"
+                                    style="flex: {{ listing|spine_width }} 0 {{ listing|spine_width }}px; max-width: 96px; height: {{ listing|spine_height }}px; animation-delay: {{ forloop.counter0 }}0ms">{{ listing.book.title }}</button>
+                        {% endfor %}
+                    </div>
+                    {% with first=shelf.0 %}
+                        <div class="bl-shelf-card" data-shelf-card aria-live="polite">
+                            <div>
+                                <span class="bl-display" style="font-size: 34px"
+                                      data-title>{{ first.book.title }}</span>
+                                <span data-author>{{ first.book.authors.all|join:', ' }}</span>
+                                <span class="bl-book-row"><strong data-price>{{ first.price|euro }}</strong><span
+                                        data-condition>{{ first.get_book_condition_display }}</span></span>
+                                <a class="bl-btn bl-btn-red" href="{% url 'catalog:listing_detail' first.id %}">See this
+                                    book</a>
+                            </div>
+                        </div>
+                    {% endwith %}
+                </div>
+            {% else %}
+                <div style="padding: 56px 0"><a class="bl-btn bl-btn-red bl-btn-big"
+                                                href="{% url 'catalog:create_listing' %}">Put the first book on the
+                    shelf</a></div>
+            {% endif %}
         </div>
-        {% if shelf %}
-        <div class="bl-shelf-row">
-            <div class="bl-shelf" role="group" aria-label="Books on the shelf. Pick one to see its price.">
-                {% for listing in shelf %}
-                <button type="button" class="bl-spine bl-tone-{{ listing.book_id|tone }}" data-spine aria-pressed="{% if forloop.first %}true{% else %}false{% endif %}"
-                        data-title="{{ listing.book.title }}" data-author="{{ listing.book.authors.all|join:', ' }}" data-price="{{ listing.price|euro }}"
-                        data-condition="{{ listing.get_book_condition_display }}" data-url="{% url 'catalog:listing_detail' listing.id %}"
-                        style="flex: {{ listing|spine_width }} 0 {{ listing|spine_width }}px; max-width: 96px; height: {{ listing|spine_height }}px; animation-delay: {{ forloop.counter0 }}0ms">{{ listing.book.title }}</button>
+        <div class="bl-plank"></div>
+    </section>
+
+    {% if picked.cards %}
+        <section class="bl-section">
+            <div class="bl-wrap">
+                <div class="bl-between"><h2>Picked for you</h2><span>Because you saved {{ picked.because }}</span></div>
+                <div class="bl-books">{% for card in picked.cards %}
+                    {% include "includes/book_card.html" with listing=card.listing why=card.why %}{% endfor %}</div>
+            </div>
+        </section>
+    {% endif %}
+
+    {% if newest %}
+        <section class="bl-section">
+            <div class="bl-wrap">
+                <div class="bl-between"><h2>Just listed</h2><a href="{% url 'catalog:marketplace' %}">Browse all
+                    books</a></div>
+                <div class="bl-books">
+                    {% for listing in newest %}{% include "includes/book_card.html" %}{% endfor %}</div>
+            </div>
+        </section>
+    {% endif %}
+
+    <section class="bl-section bl-plum">
+        <div class="bl-wrap">
+            <h2>Find your subject</h2>
+            <div class="bl-row bl-areas bl-scroll" role="group" aria-label="Study area">
+                <button type="button" class="bl-chip" data-area="" aria-pressed="true">Popular</button>
+                {% for area in areas %}
+                    <button type="button" class="bl-chip" data-area="{{ area.id }}"
+                            aria-pressed="false">{{ area.name }}</button>{% endfor %}
+            </div>
+            <div class="bl-tiles">
+                {% for subject in subjects %}
+                    <a class="bl-tile bl-tone-{{ forloop.counter0|tone }}"
+                       href="{% url 'catalog:marketplace' %}?category={{ subject.id }}" data-in="{{ subject.area.id }}"
+                       {% if subject in popular %}data-popular{% else %}hidden{% endif %}>
+                        <strong>{{ subject.name }}</strong><span>{{ subject.book_count }} book{{ subject.book_count|pluralize }}</span>
+                        {% with motif=subject|motif %}
+                            <svg viewBox="0 170 300 230" preserveAspectRatio="xMaxYMax slice" fill="none"
+                                 aria-hidden="true">{% include "includes/motif.html" %}</svg>{% endwith %}
+                    </a>
                 {% endfor %}
+                <a class="bl-tile bl-tile-new" href="{% url 'catalog:create_listing' %}"><strong>Subject
+                    missing?</strong><span>Suggest one when you sell</span></a>
             </div>
-            {% with first=shelf.0 %}
-            <div class="bl-shelf-card" data-shelf-card aria-live="polite"><div>
-                <span class="bl-display" style="font-size: 34px" data-title>{{ first.book.title }}</span>
-                <span data-author>{{ first.book.authors.all|join:', ' }}</span>
-                <span class="bl-book-row"><strong data-price>{{ first.price|euro }}</strong><span data-condition>{{ first.get_book_condition_display }}</span></span>
-                <a class="bl-btn bl-btn-red" href="{% url 'catalog:listing_detail' first.id %}">See this book</a>
-            </div></div>
-            {% endwith %}
         </div>
-        {% else %}
-        <div style="padding: 56px 0"><a class="bl-btn bl-btn-red bl-btn-big" href="{% url 'catalog:create_listing' %}">Put the first book on the shelf</a></div>
-        {% endif %}
-    </div>
-    <div class="bl-plank"></div>
-</section>
+    </section>
 
-{% if newest %}
-<section class="bl-section"><div class="bl-wrap">
-    <div class="bl-between"><h2>Just listed</h2><a href="{% url 'catalog:marketplace' %}">Browse all books</a></div>
-    <div class="bl-books">{% for listing in newest %}{% include "includes/book_card.html" %}{% endfor %}</div>
-</div></section>
-{% endif %}
+    <section class="bl-section bl-sky">
+        <div class="bl-wrap">
+            <h2>How a book goes around</h2>
+            <p class="bl-lead" style="margin-top: 12px">Every book on BookLoop keeps moving. When you finish the course,
+                list it again and the next student picks it up.</p>
+            <div class="bl-loop" aria-hidden="true">
+                <div>
+                    <svg width="1000" height="220" viewBox="0 0 1000 220" fill="none">
+                        <path d="M500 110C420 -20 70 -20 70 110S420 240 500 110 930 -20 930 110 580 240 500 110Z"
+                              stroke="#fff" stroke-width="34"/>
+                        <path d="M500 110C420 -20 70 -20 70 110S420 240 500 110 930 -20 930 110 580 240 500 110Z"
+                              stroke="#35163f" stroke-width="3" stroke-dasharray="3 14" stroke-linecap="round"/>
+                    </svg>
+                    <i class="bl-rider" style="--s: 8%; background: #d6331f"></i><i class="bl-rider"
+                                                                                    style="--s: 33%; background: #ffc22e"></i><i
+                        class="bl-rider" style="--s: 58%; background: #35163f"></i><i class="bl-rider"
+                                                                                      style="--s: 83%; background: #0c6b69"></i>
+                </div>
+            </div>
+            <ol class="bl-steps">
+                <li><strong>List it</strong>Add the title, a price and photos of your copy.</li>
+                <li><strong>Get a request</strong>The book is reserved and you have 48 hours to confirm.</li>
+                <li><strong>Meet on campus</strong>Agree on a time in messages and hand it over.</li>
+                <li><strong>Rate the seller</strong>Honest reviews help the next student choose.</li>
+            </ol>
+        </div>
+    </section>
 
-<section class="bl-section bl-plum"><div class="bl-wrap">
-    <h2>Find your subject</h2>
-    <div class="bl-row bl-areas bl-scroll" role="group" aria-label="Study area">
-        <button type="button" class="bl-chip" data-area="" aria-pressed="true">Popular</button>
-        {% for area in areas %}<button type="button" class="bl-chip" data-area="{{ area.id }}" aria-pressed="false">{{ area.name }}</button>{% endfor %}
-    </div>
-    <div class="bl-tiles">
-        {% for subject in subjects %}
-        <a class="bl-tile bl-tone-{{ forloop.counter0|tone }}" href="{% url 'catalog:marketplace' %}?category={{ subject.id }}" data-in="{{ subject.area.id }}" {% if subject in popular %}data-popular{% else %}hidden{% endif %}>
-            <strong>{{ subject.name }}</strong><span>{{ subject.book_count }} book{{ subject.book_count|pluralize }}</span>
-            {% with motif=subject|motif %}<svg viewBox="0 170 300 230" preserveAspectRatio="xMaxYMax slice" fill="none" aria-hidden="true">{% include "includes/motif.html" %}</svg>{% endwith %}
-        </a>
-        {% endfor %}
-        <a class="bl-tile bl-tile-new" href="{% url 'catalog:create_listing' %}"><strong>Subject missing?</strong><span>Suggest one when you sell</span></a>
-    </div>
-</div></section>
-
-<section class="bl-section bl-sky"><div class="bl-wrap">
-    <h2>How a book goes around</h2>
-    <p class="bl-lead" style="margin-top: 12px">Every book on BookLoop keeps moving. When you finish the course, list it again and the next student picks it up.</p>
-    <div class="bl-loop" aria-hidden="true"><div>
-        <svg width="1000" height="220" viewBox="0 0 1000 220" fill="none"><path d="M500 110C420 -20 70 -20 70 110S420 240 500 110 930 -20 930 110 580 240 500 110Z" stroke="#fff" stroke-width="34"/><path d="M500 110C420 -20 70 -20 70 110S420 240 500 110 930 -20 930 110 580 240 500 110Z" stroke="#35163f" stroke-width="3" stroke-dasharray="3 14" stroke-linecap="round"/></svg>
-        <i class="bl-rider" style="--s: 8%; background: #d6331f"></i><i class="bl-rider" style="--s: 33%; background: #ffc22e"></i><i class="bl-rider" style="--s: 58%; background: #35163f"></i><i class="bl-rider" style="--s: 83%; background: #0c6b69"></i>
-    </div></div>
-    <ol class="bl-steps">
-        <li><strong>List it</strong>Add the title, a price and photos of your copy.</li>
-        <li><strong>Get a request</strong>The book is reserved and you have 48 hours to confirm.</li>
-        <li><strong>Meet on campus</strong>Agree on a time in messages and hand it over.</li>
-        <li><strong>Rate the seller</strong>Honest reviews help the next student choose.</li>
-    </ol>
-</div></section>
-
-<section class="bl-section"><div class="bl-wrap"><div class="bl-between" style="align-items: center; margin: 0">
-    <h2 style="flex: 1 1 420px; font-size: 64px">Got books you'll never open again?</h2>
-    <a class="bl-btn bl-btn-red bl-btn-big" href="{% url 'catalog:create_listing' %}">Sell a book</a>
-</div></div></section>
+    <section class="bl-section">
+        <div class="bl-wrap">
+            <div class="bl-between" style="align-items: center; margin: 0">
+                <h2 style="flex: 1 1 420px; font-size: 64px">Got books you'll never open again?</h2>
+                <a class="bl-btn bl-btn-red bl-btn-big" href="{% url 'catalog:create_listing' %}">Sell a book</a>
+            </div>
+        </div>
+    </section>
 {% endblock %}

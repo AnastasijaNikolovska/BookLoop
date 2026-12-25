@@ -153,6 +153,9 @@ def anonymize_student(user):
         Q(order__buyer=user) | Q(order__seller=user)
     ).update(comment='')
 
+
+    user.saved_listings.all().delete()
+
     # Delete verification tokens and blocking relationships.
     user.verification_tokens.all().delete()
     StudentBlock.objects.filter(

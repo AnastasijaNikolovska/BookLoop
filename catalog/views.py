@@ -2,7 +2,11 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import ValidationError
 from django.db import transaction
+
+from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
+from django.utils.http import url_has_allowed_host_and_scheme
+
 from django.views.decorators.http import require_POST
 
 from django.db.models import Q
@@ -10,6 +14,7 @@ from orders.services import get_seller_rating
 
 from .models import Author, Book, BookAuthor, Listing, ListingImage, Publisher
 from .filters import browse
+from .saved import save_listing, saved_shelf, unsave_listing
 from .similar import similar_books
 from .subjects import subjects_with_counts
 
@@ -210,6 +215,51 @@ def listing_detail(request, listing_id):
             "similar": similar_books(listing, request.user),
         },
     )
+
+
+@login_required
+def saved_books(request):
+    return render(request, "catalog/saved_books.html", saved_shelf(request.user))
+
+
+@login_required
+@require_POST
+def save_book(request, listing_id):
+    """Save a book (saved=1) or take it off the shelf (saved=0)."""
+    listing = get_object_or_404(Listing.objects.select_related("book"), pk=listing_id)
+    key = str(listing.pk)
+    error = ""
+
+    if request.POST.get("saved") == "1":
+        # A book that was removed by accident comes back as it was.
+        before = request.session.get("last_unsaved", {}).get(key)
+        try:
+            save_listing(request.user, listing, before)
+            text = f"{listing.book.title} is on your saved shelf."
+        except ValidationError as problem:
+            error = " ".join(problem.messages)
+    else:
+        before = unsave_listing(request.user, listing)
+        if before:
+            request.session["last_unsaved"] = {key: before}
+        text = f"{listing.book.title} was removed from your saved shelf."
+
+    # The heart asks for JSON and changes without a new page.
+    if request.headers.get("Accept") == "application/json":
+        return JsonResponse(
+            {"error": error, "count": request.user.saved_listings.count()},
+            status=400 if error else 200,
+        )
+
+    if error:
+        messages.error(request, error)
+    else:
+        messages.success(request, text)
+
+    back = request.POST.get("next", "")
+    if not url_has_allowed_host_and_scheme(back, {request.get_host()}, request.is_secure()):
+        back = "catalog:saved_books"
+    return redirect(back)
 
 
 @login_required
