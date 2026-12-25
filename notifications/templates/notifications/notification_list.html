@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% load bookloop %}
+{% block title %}Notifications | BookLoop{% endblock %}
+{% block content %}
+<section class="bl-band bl-news-top"><div class="bl-wrap bl-between">
+    <div><h1>Notifications</h1><p class="bl-lead" aria-live="polite" data-unread-text>{% if nav_counts.notifications %}{{ nav_counts.notifications }} new{% else %}You are all caught up{% endif %}</p></div>
+    <form method="post" action="{% url 'notifications:read' %}" data-read {% if not nav_counts.notifications %}hidden{% endif %}>{% csrf_token %}<button type="submit" class="bl-btn bl-btn-line">Mark all as read</button></form>
+</div></section>
+<div class="bl-wrap bl-page">
+    {% if kinds|length > 1 %}
+    <nav class="bl-row bl-scroll" style="gap: 8px" aria-label="Kind">
+        <a class="bl-chip" href="?" {% if not kind %}aria-current="true"{% endif %}>All</a>
+        {% for value, label in kinds %}<a class="bl-chip" href="?kind={{ value }}" {% if kind == value %}aria-current="true"{% endif %}>{{ label }}</a>{% endfor %}
+    </nav>
+    {% endif %}
+    {% regroup page by day as days %}
+    {% for day in days %}
+    <h2 class="bl-news-day">{{ day.grouper }}</h2>
+    {% for item in day.list %}
+    <article class="bl-news {% if not item.read_at %}bl-unread{% endif %}" data-notification="{{ item.id }}">
+        {% if item.book %}<div class="bl-news-cover">{% cover item.book small=True %}</div>{% endif %}
+        <div class="bl-news-text"><strong>{{ item.message }}</strong><span>{{ item.when }}</span></div>
+        <a class="bl-btn bl-btn-line bl-btn-sm" href="{% url 'notifications:open' item.id %}">{{ item.action }}</a>
+        {% if not item.read_at %}<form method="post" action="{% url 'notifications:read' %}" data-read="{{ item.id }}">{% csrf_token %}<input type="hidden" name="notification" value="{{ item.id }}"><button type="submit" class="bl-link">Mark as read</button></form>{% endif %}
+    </article>
+    {% endfor %}
+    {% empty %}
+    <div class="bl-empty"><strong>Nothing has happened yet</strong><span>You'll see messages, orders, reviews and news about your saved books here.</span><a class="bl-btn bl-btn-dark" href="{% url 'catalog:marketplace' %}">Browse books</a></div>
+    {% endfor %}
+    {% if page.has_other_pages %}
+    <nav class="bl-pages" aria-label="Pages">
+        {% for number in pages %}{% if number == page.paginator.ELLIPSIS %}<span>…</span>{% else %}<a href="?{% if kind %}kind={{ kind }}&amp;{% endif %}page={{ number }}" {% if number == page.number %}aria-current="page"{% endif %} aria-label="Page {{ number }}">{{ number }}</a>{% endif %}{% endfor %}
+    </nav>
+    {% endif %}
+</div>
+{% endblock %}

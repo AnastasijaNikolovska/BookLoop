@@ -11,10 +11,11 @@ def navigation(request):
 
     def load():
         if user is None or not user.is_authenticated:
-            return {"messages": 0, "orders": 0}
+            return {"messages": 0, "orders": 0, "notifications": 0}
 
         return {
             "messages": unread_count(user),
+            "notifications": user.notifications.filter(read_at__isnull=True).count(),
             # Orders that wait for this seller's answer.
             "orders": Order.objects.filter(
                 seller=user,
@@ -28,9 +29,15 @@ def navigation(request):
             return set()
         return set(user.saved_listings.values_list("listing_id", flat=True))
 
+    def load_notifications():
+        if user is None or not user.is_authenticated:
+            return []
+        return list(user.notifications.select_related("actor")[:5])
+
     # Lazy: the database is only used on pages that show the navigation.
     return {
         "nav_counts": SimpleLazyObject(load),
         "saved_ids": SimpleLazyObject(load_saved),
+        "nav_notifications": SimpleLazyObject(load_notifications),
     }
 

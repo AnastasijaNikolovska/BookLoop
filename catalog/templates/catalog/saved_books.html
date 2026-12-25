@@ -34,6 +34,7 @@
                                 <strong>{{ listing.price|euro }}</strong><span>{{ listing.get_book_condition_display }}</span>
                             </div>
                             <span>{{ saved.note }}</span>
+                            {% if saved.kind == "RESERVED" %}<span>We'll tell you if that changes.</span>{% endif %}
                             <div class="bl-row" style="gap: 4px 16px; margin-top: auto">
                                 {% if saved.kind == "GONE" %}<a class="bl-btn bl-btn-line bl-btn-sm"
                                                                 href="{% url 'catalog:marketplace' %}?q={{ listing.book.title|urlencode }}">Find

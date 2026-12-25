@@ -7,6 +7,7 @@ from django.views.decorators.http import require_POST
 
 from accounts.models import StudentBlock
 from catalog.models import Listing
+from notifications.services import mark_as_read
 from . import services
 from .forms import MessageForm
 from .models import Conversation, Message
@@ -118,6 +119,7 @@ def conversation_detail(request, conversation_id):
         sender=request.user
     ).update(is_read=True)
 
+    mark_as_read(request.user, about=f"conversation:{conversation.pk}")
     conversation_messages = conversation.messages.select_related(
         "sender"
     ).all()

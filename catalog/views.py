@@ -12,6 +12,8 @@ from django.views.decorators.http import require_POST
 from django.db.models import Q
 from orders.services import get_seller_rating
 
+from notifications import events
+from notifications.services import mark_as_read
 from .models import Author, Book, BookAuthor, Listing, ListingImage, Publisher
 from .filters import browse
 from .saved import save_listing, saved_shelf, unsave_listing
@@ -203,6 +205,9 @@ def listing_detail(request, listing_id):
 
     listing = get_object_or_404(queryset, pk=listing_id)
 
+    if request.user.is_authenticated:
+        mark_as_read(request.user, about=f"saved:{listing.pk}")
+
     listing_images = listing.images.all()
 
     return render(
@@ -295,6 +300,7 @@ def edit_listing(request, listing_id):
         return redirect("catalog:my_listings")
 
     if request.method == "POST":
+        old_price = listing.price
         form = ListingDetailsForm(request.POST, instance=listing)
 
         if form.is_valid():
@@ -302,6 +308,7 @@ def edit_listing(request, listing_id):
                 updated_listing = form.save(commit=False)
                 updated_listing.full_clean()
                 updated_listing.save()
+                events.price_changed(updated_listing, old_price)
 
                 messages.success(
                     request,
@@ -340,6 +347,7 @@ def mark_listing_as_sold(request, listing_id):
 
     listing.status = "SOLD"
     listing.save(update_fields=["status", "updated_at"])
+    events.book_sold(listing)
 
     messages.success(request, "Your listing has been marked as sold.")
 

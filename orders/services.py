@@ -5,6 +5,7 @@ from django.utils import timezone
 
 from accounts.models import StudentBlock, User
 from catalog.models import Listing
+from notifications import events
 
 from .models import Order, OrderItem, Review
 
@@ -87,6 +88,8 @@ def _cancel(order, cancelled_by, reason):
             listing.status = Listing.Status.AVAILABLE
             listing.save(update_fields=['status', 'updated_at'])
 
+    events.order_cancelled(order, listings)
+
 
 @transaction.atomic
 def place_order(buyer, listing_ids):
@@ -153,6 +156,8 @@ def place_order(buyer, listing_ids):
         listing.status = Listing.Status.RESERVED
         listing.save(update_fields=['status', 'updated_at'])
 
+    events.order_placed(order)
+
     return order
 
 
@@ -178,6 +183,8 @@ def confirm_order(order_id, actor):
     order.confirmed_at = timezone.now()
 
     order.save(update_fields=['status', 'confirmed_at'])
+
+    events.order_confirmed(order)
 
     return order
 
@@ -210,6 +217,8 @@ def complete_order(order_id, actor):
     order.completed_at = now
 
     order.save(update_fields=['status', 'completed_at'])
+
+    events.order_completed(order, actor, listings)
 
     return order
 
@@ -296,6 +305,8 @@ def create_review(order_id, actor, rating, comment=''):
 
     review.full_clean()
     review.save()
+
+    events.review_left(review)
 
     return review
 

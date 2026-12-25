@@ -4,6 +4,7 @@ from django.db.models import Q
 
 from accounts.models import StudentBlock
 from catalog.models import Listing
+from notifications import events
 
 from .models import Conversation, Message
 
@@ -49,6 +50,7 @@ def send_message(conversation, sender, text):
     Conversation.objects.filter(
         pk=conversation.pk, last_message_at__lt=message.sent_at,
     ).update(last_message_at=message.sent_at)
+    events.message_sent(message)
     return message
 
 

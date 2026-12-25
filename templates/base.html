@@ -46,10 +46,12 @@
                            {% if page == "saved_books" %}aria-current="page"{% endif %}>{% include "includes/heart_icon.html" %}<span
                                 class="bl-badge" data-saved-count
                                 {% if not saved_ids %}hidden{% endif %}>{{ saved_ids|length }}</span></a>
+                        {% include "includes/bell.html" %}
                         <details class="bl-menu">
                             <summary aria-label="Your account">{{ user|initials }}</summary>
                             <div class="bl-menu-box">
                                 <a href="{% url 'accounts:profile' %}">My profile</a>
+                                <a href="{% url 'notifications:list' %}">Notifications</a>
                                 <a href="{% url 'catalog:saved_books' %}">Saved books</a>
                                 <a href="{% url 'catalog:my_listings' %}">My listings</a>
                                 {% if user.is_staff %}<a href="{% url 'admin:index' %}">Administration</a>{% endif %}

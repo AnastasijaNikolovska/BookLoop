@@ -6,6 +6,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 
+from notifications.services import mark_as_read
 from .models import Order
 from .services import (
     cancel_order,
@@ -140,6 +141,7 @@ def order_detail(request, order_id):
         pk=order_id,
     )
 
+    mark_as_read(request.user, about=f"order:{order.pk}")
     review = getattr(order, "review", None)
 
     seller_rating = get_seller_rating(order.seller)

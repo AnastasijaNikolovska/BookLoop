@@ -1,0 +1,14 @@
+<details class="bl-bell">
+    <summary aria-label="Notifications"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 17.5V11a7 7 0 0 1 14 0v6.5l1.5 1H3.5z"/><path d="M10 21.5h4"/></svg><span class="bl-badge" data-unread {% if not nav_counts.notifications %}hidden{% endif %}>{{ nav_counts.notifications }}</span></summary>
+    <div class="bl-bell-box">
+        <div class="bl-bell-top"><strong>Notifications</strong>
+            <form method="post" action="{% url 'notifications:read' %}" data-read {% if not nav_counts.notifications %}hidden{% endif %}>{% csrf_token %}<button type="submit" class="bl-link">Mark all as read</button></form>
+        </div>
+        {% for item in nav_notifications %}
+        <a href="{% url 'notifications:open' item.id %}" class="bl-bell-item {% if not item.read_at %}bl-unread{% endif %}" data-notification="{{ item.id }}"><i aria-hidden="true"></i><span><strong>{{ item.message }}</strong><small>{{ item.when }}</small></span></a>
+        {% empty %}
+        <p class="bl-bell-none">Nothing yet. We'll tell you about messages, orders and saved books here.</p>
+        {% endfor %}
+        <a class="bl-bell-all" href="{% url 'notifications:list' %}">See all notifications</a>
+    </div>
+</details>

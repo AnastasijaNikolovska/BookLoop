@@ -364,4 +364,32 @@
         }
         delete form.dataset.busy;
     });
+
+    // Notifications: the bell, and "Mark as read" without a new page.
+    const bell = one(".bl-bell");
+    if (bell) {
+        document.addEventListener("click", e => { if (!bell.contains(e.target)) bell.open = false; });
+        document.addEventListener("keydown", e => {
+            if (e.key !== "Escape" || !bell.open) return;
+            bell.open = false;
+            one("summary", bell).focus();
+        });
+        document.addEventListener("submit", async e => {
+            const form = e.target, id = form.dataset.read;
+            if (id === undefined) return;
+            e.preventDefault();
+            try {
+                const response = await fetch(form.action, { method: "POST", body: new FormData(form), headers: { Accept: "application/json" } });
+                if (!response.ok || response.redirected) throw new Error(response.status);
+                const { unread } = await response.json();
+                all(id ? `[data-notification="${id}"]` : "[data-notification]").forEach(item => item.classList.remove("bl-unread"));
+                all(id ? `[data-read="${id}"]` : "[data-read]").forEach(button => { button.hidden = true; });
+                if (!unread) all("[data-read]").forEach(button => { button.hidden = true; });
+                one("[data-unread]").textContent = unread;
+                one("[data-unread]").hidden = !unread;
+                const text = one("[data-unread-text]");
+                if (text) text.textContent = unread ? `${unread} new` : "You are all caught up";
+            } catch { form.submit(); }
+        });
+    }
 })();

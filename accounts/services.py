@@ -86,6 +86,7 @@ def anonymize_student(user):
 
     from catalog.models import Listing, ListingImage
     from messaging.models import Message
+    from notifications.services import forget_student
     from orders import services as order_services
     from orders.models import Order, Review
 
@@ -155,6 +156,7 @@ def anonymize_student(user):
 
 
     user.saved_listings.all().delete()
+    forget_student(user)
 
     # Delete verification tokens and blocking relationships.
     user.verification_tokens.all().delete()
