@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}Choose what you get | BookLoop{% endblock %}
+{% block content %}
+<div class="bl-wrap bl-page"><div class="bl-stack" style="max-width: 780px">
+    <div><h1>Choose what you get</h1><p class="bl-lead" style="margin-top: 10px">Your choices are saved as soon as you change them.</p></div>
+    <form method="post" data-choices>
+        {% csrf_token %}
+        <table class="bl-choices">
+            <thead><tr><th scope="col">Tell me about</th><th scope="col">On the site</th><th scope="col">By email</th></tr></thead>
+            <tbody>
+            {% for row in rows %}
+            <tr><th scope="row"><strong>{{ row.name }}</strong><span>{{ row.help }}</span></th>
+                <td><input type="checkbox" role="switch" class="bl-switch" name="{{ row.kind }}-site" aria-label="{{ row.name }} on the site" {% if row.on_site %}checked{% endif %}></td>
+                <td><input type="checkbox" role="switch" class="bl-switch" name="{{ row.kind }}-email" aria-label="{{ row.name }} by email" {% if row.by_email %}checked{% endif %}></td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+        <noscript><button type="submit" class="bl-btn bl-btn-red" style="margin-top: 20px">Save</button></noscript>
+    </form>
+    <p class="bl-help">Emails go to {{ user.email }}. Emails about your password and your account are always sent.</p>
+    <p class="bl-row" style="gap: 12px"><a class="bl-btn bl-btn-line" href="{% url 'notifications:list' %}">Notifications</a><a class="bl-btn bl-btn-line" href="{% url 'accounts:profile' %}">My profile</a></p>
+    <p class="visually-hidden" role="status" data-choices-saved></p>
+</div></div>
+{% endblock %}

@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>{{ headline }}</title>
+<style>
+    @media (max-width: 520px) {
+        .band { padding: 22px 18px !important; }
+        .headline { padding-right: 14px !important; font-size: 25px !important; }
+        .cover-box, .cover-box table { width: 98px !important; }
+        .cover { height: 130px !important; padding: 10px 6px 6px 10px !important; font-size: 16px !important; }
+        .body { padding-left: 18px !important; padding-right: 18px !important; }
+    }
+</style></head>
+<body style="margin: 0; padding: 0; background: #f0e9f2">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background: #f0e9f2"><tr><td align="center" style="padding: 24px 12px">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width: 576px; background: #ffffff; color: #35163f; font-family: 'Sofia Sans', Arial, sans-serif; font-size: 17px; line-height: 1.5; text-align: left">
+    <tr><td style="padding: 18px 28px; font-family: 'Sofia Sans Extra Condensed', 'Arial Narrow', Arial, sans-serif; font-weight: 800; font-size: 27px; line-height: 1"><span style="color: #d6331f">&infin;</span> BookLoop</td></tr>
+    <tr><td class="band" bgcolor="{{ band }}" style="padding: 30px 28px; background: {{ band }}">
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>
+            <td class="headline" valign="middle" style="padding-right: 22px; word-break: break-word; color: #35163f; font-family: 'Sofia Sans Extra Condensed', 'Arial Narrow', Arial, sans-serif; font-weight: 800; font-size: 38px; line-height: 1.05">{{ headline }}</td>
+            <td class="cover-box" valign="middle" width="124"><table role="presentation" width="124" cellpadding="0" cellspacing="0"><tr><td class="cover" height="165" valign="top" bgcolor="{{ cover }}" style="height: 165px; word-break: break-word; padding: 14px 10px 10px 16px; border-left: 5px solid #35163f; border-radius: 3px 6px 6px 3px; background: {{ cover }}; color: {{ ink }}; font-family: 'Sofia Sans Extra Condensed', 'Arial Narrow', Arial, sans-serif; font-weight: 800; font-size: 21px; line-height: 1.05">{{ title|truncatechars:45 }}<br><span style="font-family: 'Sofia Sans', Arial, sans-serif; font-size: 12px; font-weight: 400; line-height: 1.8">{{ author|truncatechars:40 }}</span></td></tr></table></td>
+        </tr></table>
+    </td></tr>
+    <tr><td class="body" style="padding: 26px 28px 8px">
+        <p style="margin: 0 0 10px">Hi {{ name }},</p>
+        {% if intro %}<p style="margin: 0 0 18px">{{ intro }}</p>{% endif %}
+        {% if quote %}<p style="margin: 0 0 18px; padding: 14px 18px; background: #f4eff6; border-left: 5px solid #35163f">{{ quote|truncatechars:600|linebreaksbr }}</p>{% endif %}
+        {% if facts %}<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-bottom: 22px; border-top: 2px solid #35163f">
+            {% for label, value in facts %}<tr><td style="padding: 10px 12px 10px 0; border-bottom: 1px solid #cfc2d4">{{ label }}</td><td align="right" style="padding: 10px 0; border-bottom: 1px solid #cfc2d4; font-weight: 700">{{ value }}</td></tr>{% endfor %}
+        </table>{% endif %}
+        <table role="presentation" cellpadding="0" cellspacing="0"><tr><td bgcolor="#d6331f" style="border-radius: 6px; background: #d6331f"><a href="{{ link }}" style="display: inline-block; padding: 13px 26px; color: #ffffff; font-weight: 700; text-decoration: none">{{ action }}</a></td></tr></table>
+    </td></tr>
+    <tr><td style="padding: 18px 28px 26px; color: #62506a; font-size: 14px">{{ reason }} <a href="{{ settings_link }}" style="color: #35163f">Choose which emails you get</a></td></tr>
+</table>
+</td></tr></table>
+</body>
+</html>

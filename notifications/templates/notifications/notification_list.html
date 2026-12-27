@@ -4,7 +4,13 @@
 {% block content %}
 <section class="bl-band bl-news-top"><div class="bl-wrap bl-between">
     <div><h1>Notifications</h1><p class="bl-lead" aria-live="polite" data-unread-text>{% if nav_counts.notifications %}{{ nav_counts.notifications }} new{% else %}You are all caught up{% endif %}</p></div>
-    <form method="post" action="{% url 'notifications:read' %}" data-read {% if not nav_counts.notifications %}hidden{% endif %}>{% csrf_token %}<button type="submit" class="bl-btn bl-btn-line">Mark all as read</button></form>
+    <div class="bl-row" style="gap: 10px">
+        <form method="post" action="{% url 'notifications:read' %}" data-read
+              {% if not nav_counts.notifications %}hidden{% endif %}>{% csrf_token %}
+            <button type="submit" class="bl-btn bl-btn-line">Mark all as read</button>
+        </form>
+        <a class="bl-btn bl-btn-line" href="{% url 'notifications:choices' %}">Choose what you get</a>
+    </div>
 </div></section>
 <div class="bl-wrap bl-page">
     {% if kinds|length > 1 %}

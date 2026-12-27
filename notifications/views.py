@@ -1,3 +1,4 @@
+from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.paginator import Paginator
 from django.http import JsonResponse
@@ -5,10 +6,17 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 
-from .models import Notification
-from .services import mark_as_read
+from .models import Notification, NotificationChoice
+from .services import choices_for, mark_as_read
 
 PER_PAGE = 20
+
+ABOUT = {
+    Notification.Kind.MESSAGE: ("New messages", "When another student writes to you"),
+    Notification.Kind.ORDER: ("Orders", "Requests, confirmations and cancellations"),
+    Notification.Kind.SAVED: ("Saved books", "Back on sale, cheaper or sold"),
+    Notification.Kind.REVIEW: ("New reviews", "When a buyer rates you"),
+}
 
 
 @login_required
@@ -62,3 +70,34 @@ def read_notifications(request):
             "unread": request.user.notifications.filter(read_at__isnull=True).count(),
         })
     return redirect("notifications:list")
+
+
+@login_required
+def notification_choices(request):
+    """The student chooses what to get on the site and by email."""
+    if request.method == "POST":
+        for kind in Notification.Kind.values:
+            NotificationChoice.objects.update_or_create(
+                user=request.user, kind=kind,
+                defaults={
+                    "on_site": f"{kind}-site" in request.POST,
+                    "by_email": f"{kind}-email" in request.POST,
+                },
+            )
+        if request.headers.get("Accept") == "application/json":
+            return JsonResponse({"saved": True})
+        messages.success(request, "Your choices are saved.")
+        return redirect("notifications:choices")
+
+    choices = choices_for(request.user)
+    return render(
+        request,
+        "notifications/choices.html",
+        {
+            "rows": [
+                {"kind": kind, "name": name, "help": text,
+                 "on_site": choices[kind][0], "by_email": choices[kind][1]}
+                for kind, (name, text) in ABOUT.items()
+            ],
+        },
+    )

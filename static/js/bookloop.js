@@ -392,4 +392,19 @@
             } catch { form.submit(); }
         });
     }
+
+    // Choose what you get: every switch is saved at once.
+    const choices = one("[data-choices]");
+    if (choices) {
+        let queue = Promise.resolve();
+        choices.addEventListener("change", () => {
+            const data = new FormData(choices);
+            // One after the other, so the last change always wins.
+            queue = queue.then(async () => {
+                const response = await fetch(location.href, { method: "POST", body: data, headers: { Accept: "application/json" } });
+                if (!response.ok || response.redirected) throw new Error(response.status);
+                one("[data-choices-saved]").textContent = "Saved";
+            }).catch(() => choices.submit());
+        });
+    }
 })();

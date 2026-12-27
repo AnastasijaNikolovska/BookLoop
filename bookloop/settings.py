@@ -149,6 +149,12 @@ EMAIL_USE_TLS = True
 EMAIL_HOST_USER = os.getenv('EMAIL_HOST_USER')
 EMAIL_HOST_PASSWORD = os.getenv('EMAIL_HOST_PASSWORD')
 DEFAULT_FROM_EMAIL = os.getenv('DEFAULT_FROM_EMAIL')
+# Stop waiting for the mail server after this many seconds.
+EMAIL_TIMEOUT = 10
+# Notification emails are sent while the page is already open.
+EMAIL_IN_BACKGROUND = True
+# The address of the site, for the links in those emails.
+SITE_URL = os.getenv('SITE_URL', 'http://127.0.0.1:8000')
 
 MEDIA_URL = 'media/'
 MEDIA_ROOT = BASE_DIR / 'media'

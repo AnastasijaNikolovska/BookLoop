@@ -72,3 +72,33 @@ class Notification(models.Model):
             year = '' if moment.year == timezone.localdate().year else f' {moment.year}'
             return f'{moment.day} {moment:%B}{year}'
         return f'{moment.hour}:{moment:%M}'
+
+
+class NotificationChoice(models.Model):
+    """What a student wants to hear about. Without a row, DEFAULTS count."""
+
+    # kind: (on the site, by email)
+    DEFAULTS = {
+        Notification.Kind.MESSAGE: (True, False),
+        Notification.Kind.ORDER: (True, True),
+        Notification.Kind.SAVED: (True, True),
+        Notification.Kind.REVIEW: (True, False),
+    }
+
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE,
+        related_name='notification_choices',
+    )
+    kind = models.CharField(max_length=20, choices=Notification.Kind.choices)
+    on_site = models.BooleanField()
+    by_email = models.BooleanField()
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=['user', 'kind'], name='uq_notification_choice',
+            ),
+        ]
+
+    def __str__(self):
+        return f'{self.user}: {self.get_kind_display()}'

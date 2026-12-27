@@ -17,9 +17,22 @@
             <label class="bl-row" style="flex-wrap: nowrap">{{ form.share_phone_after_confirmation }}<span>Show my phone number to the other student after an order is confirmed</span></label>
             <div><button type="submit" class="bl-btn bl-btn-red">Save changes</button></div>
         </form>
-        <dl class="bl-facts bl-ruled" style="margin-top: 32px"><dt>Email</dt><dd>{{ user.email }}</dd><dt>University</dt><dd>{{ user.university.name|default:"Not set" }}</dd><dt>Student index</dt><dd>{{ user.student_index|default:"Not set" }}</dd><dt>Member since</dt><dd>{{ user.date_joined|date:"F Y" }}</dd></dl>
+        <dl class="bl-facts bl-ruled" style="margin-top: 32px">
+            <dt>Email</dt>
+            <dd>{{ user.email }}</dd>
+            <dt>University</dt>
+            <dd>{{ user.university.name|default:"Not set" }}</dd>
+            <dt>Student index</dt>
+            <dd>{{ user.student_index|default:"Not set" }}</dd>
+            <dt>Member since</dt>
+            <dd>{{ user.date_joined|date:"F Y" }}</dd>
+        </dl>
     </section>
     <div class="bl-stack" style="gap: 40px">
+        <section>
+            <h3 style="margin-bottom: 12px">Notifications and emails</h3>
+            <a class="bl-btn bl-btn-line" href="{% url 'notifications:choices' %}">Choose what you get</a>
+        </section>
         <section>
             <h3 style="margin-bottom: 12px">Password</h3>
             <a class="bl-btn bl-btn-line" href="{% url 'accounts:password_change' %}">Change password</a>

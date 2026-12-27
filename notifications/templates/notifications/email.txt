@@ -1,0 +1,15 @@
+{% autoescape off %}{{ headline }}
+
+Hi {{ name }},
+{% if intro %}
+{{ intro }}
+{% endif %}{% if quote %}
+"{{ quote|truncatechars:600 }}"
+{% endif %}
+{% for label, value in facts %}{{ label }}: {{ value }}
+{% endfor %}
+{{ action }}: {{ link }}
+
+{{ reason }}
+Choose which emails you get: {{ settings_link }}
+{% endautoescape %}
