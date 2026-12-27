@@ -140,6 +140,10 @@ def place_order(buyer, listing_ids):
             raise ValidationError(
                 f'"{listing.book.title}" is no longer available.'
             )
+        if not listing.can_buy:
+            raise ValidationError(
+                f'"{listing.book.title}" can only be exchanged for another book.'
+            )
 
     order = Order.objects.create(
         buyer=buyer,

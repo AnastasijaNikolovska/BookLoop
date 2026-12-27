@@ -210,6 +210,8 @@ class ListingDetailsForm(forms.ModelForm):
             "price",
             "book_condition",
             "description",
+            "deal",
+            "wishes",
         ]
 
         widgets = {
@@ -227,7 +229,21 @@ class ListingDetailsForm(forms.ModelForm):
                 "rows": 4,
                 "placeholder": "Describe the book's condition and additional details...",
             }),
+            "wishes": forms.TextInput(attrs={
+                "placeholder": "e.g. Calculus, Algorithms",
+            }),
         }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["deal"].required = False
+
+    def clean(self):
+        cleaned_data = super().clean()
+        cleaned_data["deal"] = cleaned_data.get("deal") or self.instance.deal
+        if cleaned_data["deal"] == Listing.Deal.MONEY:
+            cleaned_data["wishes"] = ""
+        return cleaned_data
 
 
 class ExistingBookForm(forms.Form):

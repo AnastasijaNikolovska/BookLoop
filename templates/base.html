@@ -23,6 +23,7 @@
                     <a href="{% url 'catalog:marketplace' %}"
                        {% if page == "marketplace" or page == "listing_detail" %}aria-current="page"{% endif %}>Browse</a>
                     {% if user.is_authenticated %}
+                        <a href="{% url 'exchanges:list' %}" {% if here == "exchanges" %}aria-current="page"{% endif %}>Exchanges{% if nav_counts.exchanges %} <span class="bl-badge" aria-label="{{ nav_counts.exchanges }} waiting for you">{{ nav_counts.exchanges }}</span>{% endif %}</a>
                         <a href="{% url 'messaging:conversation_list' %}"
                            {% if here == "messaging" %}aria-current="page"{% endif %}>Messages
                             {% if nav_counts.messages %}<span class="bl-badge"

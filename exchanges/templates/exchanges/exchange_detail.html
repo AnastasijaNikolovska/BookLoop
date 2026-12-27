@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% load bookloop %}
+{% block title %}{{ exchange.title }} | BookLoop{% endblock %}
+{% block content %}
+{% with ex=exchange name=exchange.other.first_name|default:"the other student" %}
+<section class="bl-band bl-pink" style="overflow: hidden"><div class="bl-wrap">
+    <div class="bl-between"><h1>{{ ex.title }}</h1>
+        {% if ex.status == "PENDING" and not ex.has_expired %}<div class="bl-timer" role="timer"><strong data-deadline="{{ ex.expires_at|date:'c' }}">{{ ex.expires_at|timeuntil }}</strong>left to answer</div>{% endif %}</div>
+    {% if ex.status == "COMPLETED" %}
+    {% include "exchanges/_books.html" with left_label="Yours now" left=ex.get right_label="Theirs now" right=ex.give cash=ex.cash_short done=True %}
+    {% else %}
+    {% include "exchanges/_books.html" with left_label="You give" left=ex.give right_label="You get" right=ex.get cash=ex.cash_short %}
+    {% endif %}
+</div></section>
+<div class="bl-wrap bl-page bl-cols" style="padding-top: 44px">
+    <section>
+        <h2 style="font-size: 40px">The deal</h2>
+        <dl class="bl-facts" style="margin-top: 14px">
+            <dt>You give</dt><dd>{{ ex.give.book.title }}, {{ ex.give.get_book_condition_display|lower }}, {{ ex.give.price|euro }}</dd>
+            <dt>You get</dt><dd><a href="{% url 'catalog:listing_detail' ex.get.id %}">{{ ex.get.book.title }}</a>, {{ ex.get.get_book_condition_display|lower }}, {{ ex.get.price|euro }}</dd>
+            <dt>Extra money</dt><dd>{{ ex.cash_long }}</dd>
+            <dt>With</dt><dd>{{ ex.other|person }}</dd>
+            {% if ex.status == "ACCEPTED" %}{% include "orders/_phone.html" with other=ex.other %}{% endif %}
+            <dt>Offered on</dt><dd>{{ ex.created_at|date:"j F Y, H:i" }}</dd>
+        </dl>
+        {% if ex.message %}<div class="bl-ruled" style="margin-top: 24px"><h3>Message</h3><p style="margin-top: 8px; white-space: pre-line; overflow-wrap: anywhere">{{ ex.message }}</p></div>{% endif %}
+    </section>
+    <aside class="bl-stack">
+        {% if ex.has_expired %}
+        <div class="bl-panel"><strong>The 48 hours are over</strong><span>This offer is no longer valid. Both books go back on sale in a moment.</span></div>
+        {% elif ex.needs_you %}
+        <div class="bl-panel"><strong>Do you want to swap?</strong><span>You give {{ ex.give.book.title }} and get {{ ex.get.book.title }}. {{ ex.cash_long }}.</span>
+            <form method="post" action="{% url 'exchanges:accept' ex.id %}">{% csrf_token %}<button class="bl-btn bl-btn-red" type="submit">Accept the exchange</button></form>
+            <details><summary>Decline this offer</summary>{% include "exchanges/_close.html" with button="Decline the offer" %}</details></div>
+        {% elif ex.status == "PENDING" %}
+        <div class="bl-panel"><strong>{{ name }} has 48 hours to answer</strong><span>Both books are reserved until then.</span><details><summary>Take the offer back</summary>{% include "exchanges/_close.html" with button="Take it back" %}</details></div>
+        {% elif ex.status == "ACCEPTED" %}
+        <div class="bl-panel"><strong>Agree on a time and swap the books</strong><span>Mark the exchange as completed after you have met and everything is fine.</span>
+            <form method="post" action="{% url 'exchanges:complete' ex.id %}" data-confirm="Have you both got your new books?">{% csrf_token %}<button class="bl-btn bl-btn-red" type="submit">Mark as completed</button></form>
+            <details><summary>Cancel this exchange</summary>{% include "exchanges/_close.html" with button="Cancel the exchange" %}</details></div>
+        {% elif ex.status == "COMPLETED" %}
+        <div class="bl-panel"><strong>Two books found new readers</strong><span>Completed on {{ ex.completed_at|date:"j F Y" }}. Good luck with your course!</span></div>
+        {% else %}
+        <div class="bl-panel"><strong>This exchange is over</strong><span>It ended on {{ ex.closed_at|date:"j F Y, H:i" }}, and both books were released.</span>{% if ex.reason %}<span style="overflow-wrap: anywhere">{{ ex.reason }}</span>{% endif %}<a class="bl-btn bl-btn-dark" href="{% url 'catalog:marketplace' %}">Browse books</a></div>
+        {% endif %}
+        {% if ex.status == "PENDING" or ex.status == "ACCEPTED" %}<form method="post" action="{% url 'messaging:start_conversation' ex.get.id %}">{% csrf_token %}<button type="submit" class="bl-btn bl-btn-line w-100">Message {{ name }}</button></form>{% endif %}
+        <a href="{% url 'exchanges:list' %}">Back to all exchanges</a>
+    </aside>
+</div>
+{% endwith %}
+{% endblock %}

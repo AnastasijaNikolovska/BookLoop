@@ -1,0 +1,10 @@
+{% load bookloop %}
+<div class="bl-swap {% if done %}bl-swap-done{% endif %}">
+    <div class="bl-swap-side"><strong>{{ left_label }}</strong><div class="bl-swap-book" data-give>{% if left %}{% cover left.book %}{% else %}<span class="bl-swap-none">Pick one of your books</span>{% endif %}</div></div>
+    <div class="bl-swap-middle">
+        <svg viewBox="0 0 90 30" aria-hidden="true"><path d="M4 15h78M70 4l13 11-13 11"/></svg>
+        <strong data-cash-short>{{ cash }}</strong>
+        <svg viewBox="0 0 90 30" aria-hidden="true"><path d="M86 15H8M20 4L7 15l13 11"/></svg>
+    </div>
+    <div class="bl-swap-side"><strong>{{ right_label }}</strong><div class="bl-swap-book">{% cover right.book %}</div></div>
+</div>

@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% load bookloop %}
+{% block title %}Propose an exchange | BookLoop{% endblock %}
+{% block content %}
+{% with name=wanted.seller.first_name|default:"the seller" %}
+<section class="bl-band bl-pink" style="overflow: hidden"><div class="bl-wrap">
+    <h1>Swap with {{ name }}</h1>
+    {% include "exchanges/_books.html" with left_label="You give" right_label="You get" right=wanted cash="Even" %}
+</div></section>
+{% if shelf %}
+<form method="post" class="bl-wrap bl-page bl-cols" data-swap data-price="{{ wanted.price }}" data-name="{{ name }}">
+    <section>
+        <h2 style="font-size: 40px">Pick a book to offer</h2>
+        <p style="margin: 6px 0 18px">{% if wanted.wishes %}{{ name }} would like: {{ wanted.wishes }}{% else %}These are your books that are on sale.{% endif %}</p>
+        {% for error in form.offered.errors %}<div class="bl-note bl-note-bad" role="alert" style="margin-bottom: 14px">{{ error }}</div>{% endfor %}
+        <div class="bl-swap-shelf" role="radiogroup" aria-label="Your books">
+            {% for listing in shelf %}
+            <label><input type="radio" name="offered" value="{{ listing.id }}" data-price="{{ listing.price }}" required {% if form.offered.value == listing.id|stringformat:"s" %}checked{% endif %}>
+                <span class="bl-swap-cover">{% cover listing.book %}</span><strong>{{ listing.price|euro }}</strong>{% if listing.is_wished %}<span class="bl-tag bl-tag-swap">On their list</span>{% else %}<span>{{ listing.get_book_condition_display }}</span>{% endif %}</label>
+            {% endfor %}
+        </div>
+    </section>
+    <div class="bl-stack">
+        {% for error in form.non_field_errors %}<div class="bl-note bl-note-bad" role="alert">{{ error }}</div>{% endfor %}
+        <div class="bl-panel" style="padding: 22px"><strong>Make it fair</strong><span data-fair>{{ name }}'s book is listed at {{ wanted.price|euro }}.</span>
+            <div data-cash>{% include "includes/field.html" with field=form.cash %}</div></div>
+        {% include "includes/field.html" with field=form.message label="Message" %}
+        <button type="submit" class="bl-btn bl-btn-red bl-btn-big">Send offer</button>
+        <span class="bl-muted">Both books are reserved while {{ name }} decides, for up to 48 hours.</span>
+        {% csrf_token %}
+    </div>
+</form>
+{% else %}
+<div class="bl-wrap bl-page"><div class="bl-empty"><strong>You need a book to offer</strong><span>Put one of your books on sale first. Then come back and offer it for {{ wanted.book.title }}.</span><a class="bl-btn bl-btn-dark" href="{% url 'catalog:create_listing' %}">Add a book</a></div></div>
+{% endif %}
+{% endwith %}
+{% endblock %}

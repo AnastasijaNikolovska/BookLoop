@@ -11,11 +11,15 @@ def navigation(request):
 
     def load():
         if user is None or not user.is_authenticated:
-            return {"messages": 0, "orders": 0, "notifications": 0}
+            return {"messages": 0, "orders": 0, "notifications": 0, "exchanges": 0}
 
         return {
             "messages": unread_count(user),
             "notifications": user.notifications.filter(read_at__isnull=True).count(),
+            # Offers that wait for this student's answer.
+            "exchanges": user.swaps_received.filter(
+                status="PENDING", expires_at__gt=timezone.now(),
+            ).count(),
             # Orders that wait for this seller's answer.
             "orders": Order.objects.filter(
                 seller=user,

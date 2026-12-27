@@ -11,13 +11,15 @@
             <div class="bl-mine-cover">{% cover listing.book small=True %}</div>
             <div class="bl-mine-body">
                 <div class="bl-row" style="justify-content: space-between; align-items: flex-start; gap: 4px 14px"><strong style="font-size: 22px; line-height: 1.15">{{ listing.book.title }}</strong><span class="bl-tag bl-tag-{{ listing.status }}">{% if listing.status == "AVAILABLE" %}On sale{% elif listing.status == "REMOVED" %}Off sale{% else %}{{ listing.get_status_display }}{% endif %}</span></div>
-                <span style="font-size: 16px">{% if listing.status == "RESERVED" %}A student has asked to buy it. You can't change it until the order is finished.{% else %}{{ listing.get_book_condition_display }}, listed on {{ listing.created_at|date:"j F Y" }}{% endif %}</span>
+                <span style="font-size: 16px">{% if listing.swap_id %}Part of an exchange. You can't change it until the exchange is finished.{% elif listing.status == "RESERVED" %}A student has asked to buy it. You can't change it until the order is finished.{% else %}{{ listing.get_book_condition_display }}, listed on {{ listing.created_at|date:"j F Y" }}{% endif %}</span>
                 <strong style="font-size: 24px">{{ listing.price|euro }}</strong>
                 <div class="bl-mine-actions">
                     {% if listing.status == "AVAILABLE" %}
                     <a class="bl-btn bl-btn-dark bl-btn-sm" href="{% url 'catalog:edit_listing' listing.id %}">Edit</a>
                     <form method="post" action="{% url 'catalog:mark_listing_as_sold' listing.id %}" data-confirm="Mark this book as sold? It disappears from the marketplace.">{% csrf_token %}<button class="bl-link" type="submit">Mark as sold</button></form>
                     <form method="post" action="{% url 'catalog:remove_listing' listing.id %}" data-confirm="Take this book off sale?">{% csrf_token %}<button class="bl-link bl-link-red" type="submit">Take off sale</button></form>
+                    {% elif listing.swap_id %}
+                    <a class="bl-btn bl-btn-dark bl-btn-sm" href="{% url 'exchanges:detail' listing.swap_id %}">See the exchange</a>
                     {% elif listing.status == "RESERVED" %}
                     <a class="bl-btn bl-btn-dark bl-btn-sm" href="{% url 'orders:order_list' %}">See your orders</a>
                     {% endif %}

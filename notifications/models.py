@@ -12,6 +12,7 @@ class Notification(models.Model):
     class Kind(models.TextChoices):
         MESSAGE = 'MESSAGE', 'Messages'
         ORDER = 'ORDER', 'Orders'
+        EXCHANGE = 'EXCHANGE', 'Exchanges'
         SAVED = 'SAVED', 'Saved books'
         REVIEW = 'REVIEW', 'Reviews'
 
@@ -81,6 +82,7 @@ class NotificationChoice(models.Model):
     DEFAULTS = {
         Notification.Kind.MESSAGE: (True, False),
         Notification.Kind.ORDER: (True, True),
+        Notification.Kind.EXCHANGE: (True, True),
         Notification.Kind.SAVED: (True, True),
         Notification.Kind.REVIEW: (True, False),
     }

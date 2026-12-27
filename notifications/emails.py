@@ -12,6 +12,7 @@ from django.utils import timezone
 
 from catalog.models import Listing
 from catalog.templatetags.bookloop import euro, person, tone
+from exchanges.models import Exchange
 from orders.models import Order
 
 from .models import Notification
@@ -22,12 +23,14 @@ Kind = Notification.Kind
 BANDS = {
     Kind.MESSAGE: "#a9ddf3",
     Kind.ORDER: "#ffc22e",
+    Kind.EXCHANGE: "#ffb8c9",
     Kind.SAVED: "#ffb8c9",
     Kind.REVIEW: "#a9ddf3",
 }
 REASONS = {
     Kind.MESSAGE: "You get this email because a student wrote to you.",
     Kind.ORDER: "You get this email because you are part of this order.",
+    Kind.EXCHANGE: "You get this email because you are part of this exchange.",
     Kind.SAVED: "You get this email because you saved this book.",
     Kind.REVIEW: "You get this email because a buyer rated you.",
 }
@@ -67,6 +70,19 @@ def _order_facts(user, order):
         facts.append(("Answer before", f"{until.day} {until:%B}, {until.hour}:{until:%M}"))
     return [*facts, ("Order", f"No. {order.pk}")]
 
+def _exchange_facts(user, exchange):
+    is_mine = exchange.proposer_id == user.pk
+    give, get = exchange.offered, exchange.wanted
+    if not is_mine:
+        give, get = get, give
+    facts = [("You give", give.book.title), ("You get", get.book.title)]
+    i_add = exchange.cash if is_mine else -exchange.cash
+    if i_add:
+        facts.append(("You add" if i_add > 0 else "They add", euro(abs(i_add))))
+    if exchange.status == Exchange.Status.PENDING:
+        until = timezone.localtime(exchange.expires_at)
+        facts.append(("Answer before", f"{until.day} {until:%B}, {until.hour}:{until:%M}"))
+    return facts
 
 def _listing_facts(listing):
     return [
@@ -99,6 +115,8 @@ def send_after_commit(notification, headline, quote="", intro=""):
                 facts = _listing_facts(listing)
             elif listing.status != Listing.Status.SOLD:
                 return  # already reserved or removed again
+        elif kind == Kind.EXCHANGE:
+            facts = _exchange_facts(user, Exchange.objects.get(pk=subject_id))
         elif kind in (Kind.ORDER, Kind.REVIEW):
             facts = _order_facts(user, Order.objects.filter(pk=subject_id).first())
 

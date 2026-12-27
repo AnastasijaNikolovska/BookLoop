@@ -82,12 +82,7 @@ def order_cancelled(order, listings):
         )
 
     for listing in listings:
-        _tell_savers(
-            listing, f"{listing.book.title}, which you saved, is available again",
-            "It was reserved, and now you can ask to buy it.",
-            # The two students in the order already know.
-            exclude=[order.buyer_id, order.seller_id],
-        )
+        book_available_again(listing, [order.buyer_id, order.seller_id])
 
 
 def review_left(review):
@@ -99,6 +94,73 @@ def review_left(review):
         quote=review.comment,
     )
 
+# Exchanges
+
+def _tell_about_exchange(exchange, user, text, action, actor=None, **email):
+    """{give} and {get} are the titles, seen by the student who is told."""
+    give, get = exchange.offered.book, exchange.wanted.book
+    if user.pk == exchange.receiver_id:
+        give, get = get, give
+    notify(
+        user, Kind.EXCHANGE,
+        text.replace("{give}", give.title).replace("{get}", get.title),
+        url=reverse("exchanges:detail", args=[exchange.pk]), action=action,
+        about=f"exchange:{exchange.pk}", book=get, actor=actor, **email,
+    )
+
+
+def exchange_proposed(exchange):
+    _tell_about_exchange(
+        exchange, exchange.receiver, "{name} wants to swap {get} for your {give}",
+        "See offer", exchange.proposer, quote=exchange.message,
+        intro="Both books are reserved until you answer.",
+    )
+
+
+def exchange_accepted(exchange):
+    _tell_about_exchange(
+        exchange, exchange.proposer, "{name} will swap {get} for your {give}",
+        "See exchange", exchange.receiver,
+        intro="Send a message to agree on where and when to meet.",
+    )
+
+
+def exchange_completed(exchange, actor):
+    is_mine = actor.pk == exchange.proposer_id
+    _tell_about_exchange(
+        exchange, exchange.receiver if is_mine else exchange.proposer,
+        "{name} marked your exchange for {get} as completed",
+        "See exchange", actor, intro="Enjoy your new book.",
+    )
+    book_sold(exchange.wanted, buyer=exchange.proposer)
+    book_sold(exchange.offered, buyer=exchange.receiver)
+
+
+def exchange_closed(exchange):
+    """Called for a declined, a cancelled and an expired exchange."""
+    actor = exchange.closed_by
+    released = "Your book is back on sale."
+    if actor is None:
+        _tell_about_exchange(
+            exchange, exchange.proposer,
+            "{name} didn't answer in 48 hours, so your offer for {get} has ended",
+            "See exchange", exchange.receiver, intro=released,
+        )
+        _tell_about_exchange(
+            exchange, exchange.receiver,
+            "The offer of {get} for your {give} has ended after 48 hours",
+            "See exchange", intro=released,
+        )
+    else:
+        is_mine = actor.pk == exchange.proposer_id
+        verb = "declined" if exchange.status == "DECLINED" else "cancelled"
+        _tell_about_exchange(
+            exchange, exchange.receiver if is_mine else exchange.proposer,
+            "{name} " + verb + " the exchange for {get}",
+            "See exchange", actor, quote=exchange.reason, intro=released,
+        )
+    for listing in exchange.listings:
+        book_available_again(listing, [exchange.proposer_id, exchange.receiver_id])
 
 # Messages
 
@@ -128,6 +190,13 @@ def _tell_savers(listing, text, intro, exclude=(), url=None, action="See book"):
             replace=True, intro=intro,
         )
 
+def book_available_again(listing, participants):
+    """The two students who had reserved it already know."""
+    _tell_savers(
+        listing, f"{listing.book.title}, which you saved, is available again",
+        "It was reserved, and now you can ask for it.",
+        exclude=participants,
+    )
 
 def book_sold(listing, buyer=None):
     title = listing.book.title

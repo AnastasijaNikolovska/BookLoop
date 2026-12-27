@@ -192,6 +192,11 @@ class Listing(models.Model):
         SOLD = 'SOLD', 'Sold'
         REMOVED = 'REMOVED', 'Removed'
 
+    class Deal(models.TextChoices):
+        MONEY = 'MONEY', 'Money'
+        SWAP = 'SWAP', 'Another book'
+        BOTH = 'BOTH', 'Either one'
+
     book = models.ForeignKey(
         Book, on_delete=models.PROTECT, related_name='listings',
     )
@@ -208,6 +213,12 @@ class Listing(models.Model):
     status = models.CharField(
         max_length=20, choices=Status.choices, default=Status.AVAILABLE,
     )
+    # What the seller takes for the book.
+    deal = models.CharField(
+        max_length=10, choices=Deal.choices, default=Deal.MONEY,
+    )
+    # Books the seller would like in an exchange.
+    wishes = models.CharField(max_length=200, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
@@ -238,6 +249,14 @@ class Listing(models.Model):
 
     def __str__(self):
         return f'{self.book.title} - {self.get_status_display()}'
+
+    @property
+    def can_buy(self):
+        return self.deal != self.Deal.SWAP
+
+    @property
+    def can_swap(self):
+        return self.deal != self.Deal.MONEY
 
     def clean(self):
         super().clean()

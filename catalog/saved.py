@@ -2,6 +2,7 @@
 from django.core.exceptions import ValidationError
 from django.utils import timezone
 
+from exchanges.models import Exchange
 from orders.models import Order, OrderItem
 
 from .models import Listing, SavedListing
@@ -36,10 +37,15 @@ def _days_ago(moment):
     return {0: "today", 1: "yesterday"}.get(days, f"{days} days ago")
 
 
-def _note(saved, my_orders):
+def _note(saved, my_orders, my_swaps):
     """One sentence about what happened to a saved book."""
     listing = saved.listing
     mine = listing.pk in my_orders
+    if listing.pk in my_swaps:
+        if listing.status == Listing.Status.RESERVED:
+            return "You offered a book for it"
+        if listing.status == Listing.Status.SOLD:
+            return "You got it in an exchange"
     if listing.status == Listing.Status.RESERVED:
         return "You asked to buy it" if mine else "Someone has asked to buy it"
     if listing.status == Listing.Status.SOLD:
@@ -67,11 +73,16 @@ def saved_shelf(user):
         .exclude(order__status=Order.Status.CANCELLED)
         .values_list("listing_id", flat=True)
     )
+    my_swaps = set(
+        Exchange.objects
+        .filter(proposer=user, status__in=[*Exchange.OPEN, Exchange.Status.COMPLETED])
+        .values_list("wanted_id", flat=True)
+    )
     counts = {"AVAILABLE": 0, "RESERVED": 0, "GONE": 0}
     for saved in shelf:
         status = saved.listing.status
         saved.kind = status if status in counts else "GONE"
-        saved.note = _note(saved, my_orders)
+        saved.note = _note(saved, my_orders, my_swaps)
         counts[saved.kind] += 1
 
     return {

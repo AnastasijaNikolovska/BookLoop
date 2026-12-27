@@ -407,4 +407,63 @@
             }).catch(() => choices.submit());
         });
     }
+
+    // Sell and edit: the wishes are only for books that can be exchanged.
+    const deal = one("[data-deal]");
+    if (deal) {
+        const showWishes = () => { one("[data-wishes]").hidden = one("input:checked", deal)?.value === "MONEY"; };
+        deal.addEventListener("change", showWishes);
+        showWishes();
+    }
+
+    // Propose an exchange: the two covers and a fair price.
+    const swap = one("[data-swap]");
+    if (swap) {
+        const input = swap.elements.cash, name = swap.dataset.name, theirs = Number(swap.dataset.price);
+        const cents = value => Math.round(value * 100) / 100;
+        const euro = value => `${Number.isInteger(value) ? value : value.toFixed(2)} €`;
+        const picked = () => one("[name=offered]:checked", swap);
+        const mine = () => Number(picked()?.dataset.price ?? 0);
+        const text = document.createElement("strong");
+
+        const setCash = value => {
+            value = cents(Math.min(theirs, Math.max(-mine(), value)));
+            input.value = value;
+            text.textContent = !value ? "No extra money" : value > 0 ? `You add ${euro(value)}` : `${name} adds ${euro(-value)}`;
+            one("[data-cash-short]").textContent = !value ? "Even" : value > 0 ? `+ ${euro(value)}` : `− ${euro(-value)}`;
+            one("[data-fair]").textContent = !picked() ? `${name}'s book is listed at ${euro(theirs)}.`
+                : mine() === theirs ? `Both books are listed at ${euro(theirs)}.`
+                : `Your book is listed at ${euro(mine())}, ${name}'s at ${euro(theirs)}.${value === cents(theirs - mine()) ? " This offer is fair." : ""}`;
+        };
+        const showBook = () => {
+            if (!picked()) return;
+            const cover = one(".bl-swap-cover", picked().parentElement).cloneNode(true);
+            cover.className = "bl-lift";
+            one("[data-give]").replaceChildren(cover);
+        };
+
+        // The number field becomes a minus button, a sentence and a plus button.
+        const stepper = document.createElement("div");
+        const stepButton = (sign, label, step) => {
+            const button = document.createElement("button");
+            button.type = "button";
+            button.textContent = sign;
+            button.setAttribute("aria-label", label);
+            button.addEventListener("click", () => setCash(Number(input.value) + step));
+            return button;
+        };
+        stepper.className = "bl-stepper";
+        text.setAttribute("aria-live", "polite");
+        stepper.append(stepButton("−", "1 euro less", -1), text, stepButton("+", "1 euro more", 1));
+        one("[data-cash]").after(stepper);
+        one("[data-cash]").hidden = true;
+
+        swap.addEventListener("change", e => {
+            if (e.target.name !== "offered") return;
+            showBook();
+            setCash(theirs - mine());
+        });
+        showBook();
+        setCash(Number(input.value));
+    }
 })();

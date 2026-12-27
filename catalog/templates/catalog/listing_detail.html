@@ -39,6 +39,7 @@
                         </div>
                     </div>
                 </div>
+                {% if listing.can_swap %}<div><span class="bl-tag bl-tag-swap">{% if listing.can_buy %}Open to exchange{% else %}Exchange only{% endif %}</span>{% if listing.wishes %}<p style="margin-top: 8px; overflow-wrap: anywhere">{{ listing.seller.first_name|default:"The seller" }} would like: {{ listing.wishes }}</p>{% endif %}</div>{% endif %}
                 {% if listing.description %}
                     <p style="max-width: 58ch; white-space: pre-line; overflow-wrap: anywhere">{{ listing.description }}</p>{% endif %}
 
@@ -63,12 +64,15 @@
                     <div class="bl-note bl-note-bad">Verify your email address before you buy or message sellers.</div>
                 {% else %}
                     <div class="bl-stack" style="gap: 12px">
+                        {% if listing.can_buy %}
                         <form method="post" action="{% url 'orders:place_order' %}">{% csrf_token %}<input type="hidden"
                                                                                                            name="listing_ids"
                                                                                                            value="{{ listing.id }}">
                             <button type="submit" class="bl-btn bl-btn-red bl-btn-big w-100">Request to buy
                                 for {{ listing.price|euro }}</button>
                         </form>
+                        {% endif %}
+                        {% if listing.can_swap %}<a class="bl-btn {% if listing.can_buy %}bl-btn-line bl-btn-swap{% else %}bl-btn-red bl-btn-big{% endif %} w-100" href="{% url 'exchanges:propose' listing.id %}">Propose an exchange</a>{% endif %}
                         <form method="post"
                               action="{% url 'messaging:start_conversation' listing.id %}">{% csrf_token %}
                             <button type="submit" class="bl-btn bl-btn-line w-100">

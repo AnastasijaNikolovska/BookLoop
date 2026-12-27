@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% load bookloop %}
+{% block title %}Your exchanges | BookLoop{% endblock %}
+{% block content %}
+<section class="bl-band bl-pink"><div class="bl-wrap bl-between"><h1>Your exchanges</h1>
+    {% if exchanges %}<div class="bl-row" style="gap: 8px" role="group" aria-label="Show"><button class="bl-chip" type="button" data-show="all" aria-pressed="true">All</button><button class="bl-chip" type="button" data-show="received" aria-pressed="false">Offers to you</button><button class="bl-chip" type="button" data-show="sent" aria-pressed="false">Your offers</button></div>{% endif %}
+</div></section>
+<div class="bl-wrap bl-page" style="padding-top: 12px">
+    {% for ex in exchanges %}
+    <article class="bl-order" data-kind="{% if ex.is_mine %}sent{% else %}received{% endif %}">
+        <div class="bl-order-book"><span class="bl-swap-pair"><span>{% cover ex.give.book small=True %}</span><span>{% cover ex.get.book small=True %}</span></span>
+            <div style="min-width: 0; overflow-wrap: anywhere"><strong style="font-size: 21px; line-height: 1.2">{{ ex.give.book.title }} for {{ ex.get.book.title }}</strong><br>With {{ ex.other|person }}<br><strong>{{ ex.cash_long }}</strong></div></div>
+        <div class="bl-order-state"><strong style="font-size: 19px">{{ ex.title }}</strong><br><span class="bl-muted" style="font-size: 16px">{% if ex.status == "PENDING" and not ex.has_expired %}{{ ex.expires_at|timeuntil }} left to answer{% else %}Offered on {{ ex.created_at|date:"j F Y" }}{% endif %}</span></div>
+        <a class="bl-btn {% if ex.needs_you %}bl-btn-red{% else %}bl-btn-line{% endif %}" href="{% url 'exchanges:detail' ex.id %}">{% if ex.needs_you %}Answer{% else %}See exchange{% endif %}</a>
+    </article>
+    {% empty %}
+    <div class="bl-empty" style="margin-top: 24px"><strong>No exchanges yet</strong><span>Look for books that are open to exchange, and offer one of yours.</span><a class="bl-btn bl-btn-dark" href="{% url 'catalog:marketplace' %}">Browse books</a></div>
+    {% endfor %}
+    <div class="bl-empty" data-none hidden style="margin-top: 24px"><strong>Nothing here yet</strong></div>
+</div>
+{% endblock %}

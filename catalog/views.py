@@ -12,6 +12,7 @@ from django.views.decorators.http import require_POST
 from django.db.models import Q
 from orders.services import get_seller_rating
 
+from exchanges.services import swaps_of
 from notifications import events
 from notifications.services import mark_as_read
 from .models import Author, Book, BookAuthor, Listing, ListingImage, Publisher
@@ -199,6 +200,8 @@ def listing_detail(request, listing_id):
                 Q(seller=request.user)
                 | Q(order_items__order__buyer=request.user)
                 | Q(conversations__buyer=request.user)
+                | Q(swaps_wanted__proposer=request.user)
+                | Q(swaps_offered__receiver=request.user)
         )
 
     queryset = queryset.filter(visible).distinct()
@@ -275,6 +278,11 @@ def my_listings(request):
         .select_related("book", "book__category")
         .order_by("-created_at")
     )
+
+    # Reserved because of an exchange, not because of an order.
+    swaps = swaps_of(listings)
+    for listing in listings:
+        listing.swap_id = swaps.get(listing.pk)
 
     return render(
         request,

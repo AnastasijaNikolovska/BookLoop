@@ -27,6 +27,7 @@
             {% include "includes/field.html" with field=book_form.cover_image label="Picture of the cover" %}
         </div></div>
         <h2 class="bl-ruled">Your copy</h2>
+        {% include "includes/deal.html" with form=listing_form %}
         <div class="bl-two">{% include "includes/field.html" with field=listing_form.price label="Price in €" %}{% include "includes/field.html" with field=listing_form.book_condition label="Condition" %}</div>
         {% include "includes/field.html" with field=listing_form.description label="Anything a buyer should know?" %}
         {% include "includes/field.html" with field=images_form.images %}

@@ -1,0 +1,8 @@
+<fieldset data-deal><legend class="bl-label" style="font-size: 18px">What do you want for it?</legend>
+    <div class="bl-choice">
+        {% for value, text in form.fields.deal.choices %}
+        <label><input type="radio" name="deal" value="{{ value }}" {% if form.deal.value == value %}checked{% endif %}><strong>{{ text }}</strong>{% if value == "MONEY" %}Sell it for a price{% elif value == "SWAP" %}Exchange only{% else %}Let the other student choose{% endif %}</label>
+        {% endfor %}
+    </div>
+</fieldset>
+<div data-wishes>{% include "includes/field.html" with field=form.wishes label="Which books would you take for it?" %}</div>

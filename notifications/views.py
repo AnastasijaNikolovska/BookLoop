@@ -14,6 +14,7 @@ PER_PAGE = 20
 ABOUT = {
     Notification.Kind.MESSAGE: ("New messages", "When another student writes to you"),
     Notification.Kind.ORDER: ("Orders", "Requests, confirmations and cancellations"),
+    Notification.Kind.EXCHANGE: ("Exchange offers", "New offers and answers"),
     Notification.Kind.SAVED: ("Saved books", "Back on sale, cheaper or sold"),
     Notification.Kind.REVIEW: ("New reviews", "When a buyer rates you"),
 }

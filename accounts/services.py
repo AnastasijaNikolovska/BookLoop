@@ -85,6 +85,7 @@ def anonymize_student(user):
     """
 
     from catalog.models import Listing, ListingImage
+    from exchanges.services import forget_student as forget_exchanges
     from messaging.models import Message
     from notifications.services import forget_student
     from orders import services as order_services
@@ -116,6 +117,8 @@ def anonymize_student(user):
             user,
             'The student deleted their account.',
         )
+
+    forget_exchanges(user)
 
     now = timezone.now()
 

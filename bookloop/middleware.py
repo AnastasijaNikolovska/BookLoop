@@ -3,6 +3,7 @@ import logging
 from django.core.cache import cache
 from django.db import DatabaseError
 
+from exchanges.services import expire_pending_exchanges
 from orders.services import expire_pending_orders
 
 logger = logging.getLogger(__name__)
@@ -24,6 +25,7 @@ class ExpireOrdersMiddleware:
         if cache.add("orders-expired-recently", True, timeout=60):
             try:
                 expire_pending_orders()
+                expire_pending_exchanges()
             except DatabaseError:
                 logger.exception("Expired orders could not be cancelled.")
 

@@ -28,6 +28,7 @@ urlpatterns = [
     path('catalog/', include('catalog.urls')),
     path('messages/', include('messaging.urls')),
     path('orders/', include('orders.urls')),
+    path('exchanges/', include('exchanges.urls')),
     path('notifications/', include('notifications.urls')),
 ]
 
